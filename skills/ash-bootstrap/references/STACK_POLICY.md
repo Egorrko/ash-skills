@@ -7,14 +7,19 @@ The target stack shared by every project the bootstrap creates.
 Elixir and OTP, Phoenix, Ash, PostgreSQL through AshPostgres, Phoenix LiveView,
 LiveVue, UsageRules.
 
+What phx.new adds and a product rarely uses stays out until a behavior in the
+analysis needs it: mail (Swoosh, the `Mailer` module, `/dev/mailbox`) is the
+`swoosh` feature in `ASH_FEATURES.md`, and daisyUI is not part of the stack.
+
 ## Database
 
 PostgreSQL. AshPostgres is the data layer Ash's extensions are built against, and
 the Ash data layers published on Hex are PostgreSQL and SQLite. A source on
-another server (MySQL, SQL Server) moves its data to PostgreSQL in analysis §10.
+another server (MySQL, SQL Server) moves its data to PostgreSQL in `product/migration.md`.
 Where the organisation runs that other server and has no PostgreSQL yet, getting
-one is a question for whoever runs its databases: §12 records the server the
-target needs, §15 the question, and the slices that touch data wait for it.
+one is a question for whoever runs its databases: `product/architecture.md`
+records the server the target needs, `product/questions.md` the question, and
+the features that touch data wait for it.
 
 ## Web architecture
 
@@ -26,7 +31,7 @@ The entire application UI is built with LiveVue components hosted by LiveView.
 - Local component state stays in Vue and synchronizes with LiveView through explicit props and events.
 
 A product whose client cannot run this layer (a device whose browser is too old
-for the component layer's CSS, for example) replaces it in analysis §12
+for the component layer's CSS, for example) replaces it in `product/architecture.md`,
 Deviations, with the evidence that the client cannot run it. This is a rare
 exception: the default holds for every product that does not prove otherwise.
 
@@ -53,10 +58,23 @@ animation, `echarts` with `vue-echarts` for charts.
 - Portal-based components (dialog, sheet, popover, tooltip) render outside the
   component root. This works with LiveView, and it is the first place to look
   when the DOM and LiveView disagree.
-- SSR is a per-project decision. Whatever is chosen, verify the component layer
-  under that setting, not only in development. Since live_vue 1.2.3 production
-  SSR runs inside the VM (`LiveVue.SSR.QuickBEAM`): the runner image needs no
-  Node, and an analysis must not plan one for SSR.
+- No daisyUI and no Phoenix theme: `core_components.ex` keeps flash, icon and
+  error translation on the shadcn tokens (`bg-card`, `text-destructive`), and
+  the light and dark themes are the shadcn tokens. Two
+  styling systems in one product drift apart on the first screen.
+- Tailwind scans only the paths `app.css` names with `@source`
+  (`source(none)`): `../vue`, `../components`, `../lib` and the web layer. A
+  package that renders its own markup adds its directory, with authentication
+  `@source "../../deps/ash_authentication_phoenix";`, or its sign-in pages ship
+  unstyled.
+- SSR is off: `config :live_vue, ssr: false`, one Vite build, no `js/server.js`.
+  The dead render is a skeleton with the Vue mount point, and data arrives after
+  the connected mount (`start_async`), so a read is not paid for twice. In-VM
+  SSR (`LiveVue.SSR.QuickBEAM`) runs QuickJS, which has no `Intl`: on one
+  project 8 of 17 screens answered 500 on `Intl.DateTimeFormat`. A product that
+  needs SSR (a public page for search engines) turns it on in `product/architecture.md`, Deviations,
+  with a dead-render test that requests every screen without a socket and
+  expects 200 and its rendered markup.
 
 ## Forms
 
@@ -108,7 +126,7 @@ of who changed what. The shell:
   change (`ash_paper_trail`, or a resource of the product's own), and a journal
   screen reads it.
 
-The shell is a slice of its own in analysis §13, ahead of the first admin screen.
+The shell is a feature of its own in `product/features/`, ahead of the first admin screen.
 
 ## Quality harness
 
@@ -152,19 +170,37 @@ script can detect becomes a check.
   silently.
 - **Architecture checks.** `credo --strict` with the project checks in
   `templates/credo/checks/`: `Repo` called only from the files `.credo.exs`
-  lists with a reason, every Ash domain declaring its boundary, 600 lines per
-  file. `boundary` declares the domain graph: each domain names the domains it
-  calls, the core never calls the web layer, and an undeclared call or a cycle is
-  a compiler warning, so the gate fails on it. Both start on day one: added to a
-  project after its first eight slices, `boundary` found 158 undeclared calls
-  between domains and two cycles.
+  lists with a reason; `authorize?: false` likewise, since a call without the
+  actor skips the policies the screen obeys; every Ash domain declaring its
+  boundary with an explicit `exports` list (its facade and what others use,
+  never `:all`); 600 lines per file for Elixir and the client alike, with the
+  files past 570 named by the gate, and an exception listed in `excluded` with
+  its reason. `boundary` declares the domain graph: each domain names the
+  domains it calls, the core never calls the web layer, and an undeclared call or
+  a cycle is a compiler warning, so the gate fails on it. Both start on day one:
+  added to a project after its first eight slices, `boundary` found 158
+  undeclared calls between domains and two cycles. A mix task belongs to its
+  domain, `use Boundary, classify_to: <Domain>`; a tooling task is
+  `use Boundary, top_level?: true, deps: []`. Code that must not reach the
+  release (dev routes, demo data, dev tasks) lives in `dev/`, compiled in dev
+  and test only.
+- **Security.** The gate runs `sobelow`, `mix hex.audit` and `mix deps.audit`.
+  An accepted advisory goes into `hex: [ignore_advisories: [...]]` in
+  `mix.exs` with its CVE and a comment saying why it does not reach the
+  application; a sobelow false positive is silenced in place with
+  `# sobelow_skip` and its reason.
+- **Test seams.** A test waits for another process with `eventually/2`, never
+  `Process.sleep`. External HTTP goes through Req with options from config,
+  and `config/test.exs` plugs `Req.Test`; other side effects (shell, OS, bots)
+  sit behind a behaviour chosen in config with an in-memory fake for tests.
 - **Eyes.** Playwright and `bin/shot.mjs` screenshot any page as any user,
   through the `/dev/login/:name` route that exists only in dev. An agent checks a
   screen by looking at the screenshot, not by reading the template.
 - **Project instructions** are a hand-written `CLAUDE.md`: the product glossary
   (the words the owner uses ↔ module and route names), the gate, how to look at a
-  screen, and pointers to `docs/`. UsageRules writes only skills; a rules file it
-  generates is never read by Claude Code.
+  screen, and pointers to `docs/`. `AGENTS.md` is a symlink to it, for other
+  agents. UsageRules writes only skills; the Phoenix and LiveVue rules phx.new
+  puts in `AGENTS.md` arrive through them.
 - **Skill reminders.** A `PreToolUse` hook names the skill to load when an edit
   touches an Ash resource or a Vue file. A line in `CLAUDE.md` saying the same
   is forgotten by the tenth edit; the hook arrives at the edit.
@@ -188,8 +224,8 @@ more often than on the code.
   file, a required secret in a manifest), so a misconfigured release never boots
   half-configured.
 
-Analysis §12 picks the runtime profile; each is a policy choice, and a runtime
-outside the three is a §12 Deviation.
+`product/architecture.md` picks the runtime profile; each is a policy choice,
+and a runtime outside the three is a Deviation there.
 
 - **Swarm**, the default: `deploy/stack.yml` and the `Makefile` from
   `templates/deploy/`. Updates run `order: start-first` with the healthcheck
@@ -199,8 +235,8 @@ outside the three is a §12 Deviation.
 - **Kubernetes**, when the organisation runs a cluster: the artefact takes the
   shape the cluster's owners use (plain manifests, a Helm chart, a GitOps
   repository), with readiness and liveness probes on `/health` and a rolling
-  update. §12 names the owners and where their conventions are written; with the
-  conventions unknown, §15 asks the owners and the artefact waits for the answer.
+  update. `product/architecture.md` names the owners and where their conventions
+  are written; with the conventions unknown, `product/questions.md` asks the owners and the artefact waits for the answer.
 - **Native**: a release outside a container, a `systemd --user` service for a
   desktop-integrated product for example, configured and verified per
   `NATIVE_RUNTIME.md`. It has no image, so the image workflow stays out.

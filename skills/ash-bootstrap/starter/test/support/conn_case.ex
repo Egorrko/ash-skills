@@ -28,6 +28,7 @@ defmodule AppTemplateWeb.ConnCase do
       import Plug.Conn
       import Phoenix.ConnTest
       import AppTemplateWeb.ConnCase
+      import AppTemplate.Eventually
     end
   end
 

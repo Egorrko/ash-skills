@@ -93,5 +93,24 @@
         "allowTernary": true
       }
     ]
-  }
+  },
+  "overrides": [
+    {
+      "files": [
+        "**/*.ts",
+        "**/*.js",
+        "**/*.mjs"
+      ],
+      "rules": {
+        "eslint/max-lines": [
+          "error",
+          {
+            "max": 600,
+            "skipBlankLines": false,
+            "skipComments": false
+          }
+        ]
+      }
+    }
+  ]
 }

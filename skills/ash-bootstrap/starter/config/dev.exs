@@ -3,23 +3,46 @@ import Config
 # VITE_PORT lets a second copy of the project (a rift copy, a worktree) run beside the first.
 vite_port = System.get_env("VITE_PORT", "5173")
 
-config :live_vue, vite_host: "http://localhost:#{vite_port}", ssr_module: LiveVue.SSR.ViteJS
+config :live_vue, vite_host: "http://localhost:#{vite_port}"
+
+# VITE_TAILNET_PORT: the https port where `tailscale serve` publishes the Vite dev server
+# (.up.toml: VITE_PORT+1). A page opened by its tailnet address (*.ts.net) loads its scripts
+# from there (AppTemplateWeb.Layouts.asset_url/2), since localhost:VITE_PORT is the other
+# machine's own loopback. Unset: the page loads them from localhost:VITE_PORT.
+vite_tailnet_port = System.get_env("VITE_TAILNET_PORT")
+config :app_template, :vite_tailnet_port, vite_tailnet_port
+
+# CSP (AppTemplateWeb.CSP): dev reports a violation in the console and blocks nothing
+# (Plug.Debugger's error page has inline scripts). The Vite dev server serves scripts, styles
+# and fonts and holds the HMR socket; a tailnet page reaches it on VITE_TAILNET_PORT
+config :app_template, AppTemplateWeb.CSP,
+  mode: :report_only,
+  sources:
+    ["http://localhost:#{vite_port}", "ws://localhost:#{vite_port}"] ++
+      if(vite_tailnet_port in [nil, ""],
+        do: [],
+        else: ["https://*.ts.net:#{vite_tailnet_port}", "wss://*.ts.net:#{vite_tailnet_port}"]
+      )
 
 config :ash,
   policies: [show_policy_breakdowns?: true],
   keyset_signing_secret: "gK1fCJ1mmI7byXpqY+ZFkgMj50fdhj0G5RHGNxMokmU"
 
-# Configure your database
+# Configure your database. A working copy (rift, git worktree) lives on its own
+# app_template_dev<DATABASE_SUFFIX> from its .env (database_suffix.exs), with a smaller pool:
+# there are many copies and one max_connections.
+{database_suffix, _} = Code.eval_file("database_suffix.exs", __DIR__)
+
 config :app_template, AppTemplate.Repo,
   username: "postgres",
   password: "postgres",
   hostname: "localhost",
   # PGPORT moves dev and test to another server: Postgrex reads it only for ecto.create.
   port: String.to_integer(System.get_env("PGPORT", "5432")),
-  database: "app_template_dev",
+  database: "app_template_dev#{database_suffix}",
   stacktrace: true,
   show_sensitive_data_on_connection_error: true,
-  pool_size: 10
+  pool_size: if(database_suffix == "", do: 10, else: 5)
 
 # For development, we disable any cache and enable
 # debugging and code reloading.
@@ -61,7 +84,7 @@ config :app_template, AppTemplateWeb.Endpoint,
 # configured to run both http and https servers on
 # different ports.
 
-# Enable dev routes for dashboard and mailbox
+# Enable dev routes: the dashboards and the demo screen
 config :app_template, dev_routes: true
 
 # Do not include metadata nor timestamps in development logs
@@ -81,6 +104,3 @@ config :phoenix_live_view,
   debug_attributes: true,
   # Enable helpful, but potentially expensive runtime checks
   enable_expensive_runtime_checks: true
-
-# Disable swoosh api client as it is only required for production adapters.
-config :swoosh, :api_client, false

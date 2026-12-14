@@ -3,6 +3,9 @@ defmodule AppTemplateWeb.Router do
 
   import Oban.Web.Router
 
+  # the Content-Security-Policy is AppTemplateWeb.CSP's, with a nonce per page: sobelow looks
+  # for it only in put_secure_browser_headers
+  # sobelow_skip ["Config.CSP"]
   pipeline :browser do
     plug :accepts, ["html"]
     plug :fetch_session
@@ -10,6 +13,8 @@ defmodule AppTemplateWeb.Router do
     plug :put_root_layout, html: {AppTemplateWeb.Layouts, :root}
     plug :protect_from_forgery
     plug :put_secure_browser_headers
+    # Content-Security-Policy with a nonce per page (AppTemplateWeb.CSP)
+    plug AppTemplateWeb.CSP
   end
 
   pipeline :api do
@@ -27,7 +32,7 @@ defmodule AppTemplateWeb.Router do
   #   pipe_through :api
   # end
 
-  # Enable LiveDashboard and Swoosh mailbox preview in development
+  # Enable LiveDashboard, Oban Web and the Vue demo in development
   if Application.compile_env(:app_template, :dev_routes) do
     # If you want to use the LiveDashboard in production, you should put
     # it behind authentication and allow only admins to access it.
@@ -39,15 +44,17 @@ defmodule AppTemplateWeb.Router do
     scope "/dev" do
       pipe_through :browser
 
-      live_dashboard "/dashboard", metrics: AppTemplateWeb.Telemetry
+      live_dashboard "/dashboard",
+        metrics: AppTemplateWeb.Telemetry,
+        csp_nonce_assign_key: :csp_nonce
+
       live "/vue_demo", AppTemplateWeb.VueDemoLive
-      forward "/mailbox", Plug.Swoosh.MailboxPreview
     end
 
     scope "/" do
       pipe_through :browser
 
-      oban_dashboard("/oban")
+      oban_dashboard("/oban", csp_nonce_assign_key: :csp_nonce)
     end
   end
 end

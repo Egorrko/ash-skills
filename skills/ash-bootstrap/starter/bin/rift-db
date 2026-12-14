@@ -1,0 +1,287 @@
+#!/usr/bin/env bash
+# Each working copy (rift, git worktree) gets its own dev and test databases: one agent's
+# migration does not break another's tests, copies do not share app_template_dev and app_template_test.
+#
+#   bin/rift-db create    the suffix in the copy's .env + its dev database from the template (postcreate hook)
+#   bin/rift-db reset     recreate the copy's dev database from the template (branch migrations again)
+#   bin/rift-db drop      drop the copy's dev and test databases (preremove hook)
+#   bin/rift-db refresh   rebuild the template app_template_dev_template from app_template_dev
+#   bin/rift-db status    the copy's database names and whether they exist
+#   bin/rift-db gc        drop the databases of copies no longer on disk (--dry-run: only list them)
+#
+# A copy gets DATABASE_SUFFIX=_rift_<name> in .env; config/database_suffix.exs reads it
+# in dev and test: app_template_dev_rift_<name>, app_template_test_rift_<name> (a
+# MIX_TEST_PARTITION=N partition ends in __pN). `mix test` creates the test databases (ash.setup),
+# this script only drops them.
+#
+# A copy's dev database is a clone of app_template_dev_template (CREATE DATABASE … TEMPLATE, seconds).
+# app_template_dev itself cannot be cloned: nobody may be connected to a template, and the main
+# checkout's dev server lives on it. The template is built by pg_dump | pg_restore from app_template_dev,
+# by itself when missing or older than RIFT_DB_TEMPLATE_MAX_AGE hours (24), or by `refresh`.
+#
+# Postgres from PGHOST/PGPORT/PGUSER/PGPASSWORD (defaults as in config/dev.exs).
+# Without config/database_suffix.exs nothing reads the suffix: create does nothing.
+# The hooks never fail a copy: on an error they say what to run by hand and exit 0.
+set -euo pipefail
+
+export PGHOST=${PGHOST:-localhost} PGPORT=${PGPORT:-5432}
+export PGUSER=${PGUSER:-postgres} PGPASSWORD=${PGPASSWORD:-postgres}
+export PGCONNECT_TIMEOUT=${PGCONNECT_TIMEOUT:-5}
+
+SOURCE_DB=app_template_dev
+TEMPLATE_DB=app_template_dev_template
+MAX_AGE_H=${RIFT_DB_TEMPLATE_MAX_AGE:-24}
+LOCK=${XDG_RUNTIME_DIR:-/tmp}/app_template-rift-db.lock
+
+ROOT=$(pwd -P)
+ENV_FILE=$ROOT/.env
+
+log() { printf 'rift-db: %s\n' "$*" >&2; }
+die() { log "$*"; exit 1; }
+
+# Many copies, and Postgres now and then answers "too many clients": wait, do not fail.
+with_retry() {
+  local out i
+  for i in $(seq 1 30); do
+    if out=$("$@" 2>&1); then
+      [[ -z $out ]] || printf '%s\n' "$out"
+      return 0
+    fi
+    grep -q 'too many clients' <<<"$out" || { printf '%s\n' "$out" >&2; return 1; }
+    sleep 2
+  done
+  printf '%s\n' "$out" >&2
+  return 1
+}
+
+sql() { with_retry psql -X -v ON_ERROR_STOP=1 -At -d postgres -c "$1"; }
+db_exists() { [[ $(sql "select 1 from pg_database where datname = '$1'") == 1 ]]; }
+quote_lit() { printf "'%s'" "${1//\'/\'\'}"; }
+
+# A working copy, not the main checkout: git of a rift copy knows rift.source,
+# a git worktree has its own git-dir apart from the common one.
+in_copy() {
+  [[ -n $(git -C "$ROOT" config --get rift.source 2>/dev/null || true) ]] && return 0
+  local gd cd
+  gd=$(git -C "$ROOT" rev-parse --path-format=absolute --git-dir 2>/dev/null) || return 1
+  cd=$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || return 1
+  [[ $gd != "$cd" ]]
+}
+
+# _rift_<copy name>: only [a-z0-9_] without "__", short enough for app_template_test<suffix>__p<N>
+# to fit the 63 bytes of a database name. A long name is cut and gets a hash.
+suffix_for() {
+  local name slug
+  name=$(basename "$1")
+  slug=$(printf '%s' "$name" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9' '_' | sed 's/__*/_/g; s/^_//; s/_$//')
+  if ((${#slug} > 28)); then
+    slug=${slug:0:21}_$(printf '%s' "$1" | sha1sum | cut -c1-6)
+  fi
+  printf '_rift_%s' "${slug:-copy}"
+}
+
+current_suffix() {
+  [[ -f $ENV_FILE ]] || return 0
+  sed -n 's/^DATABASE_SUFFIX=\([a-z0-9_]*\)[[:space:]]*$/\1/p' "$ENV_FILE" | tail -1
+}
+
+dev_db() { printf 'app_template_dev%s' "$1"; }
+test_db() { printf 'app_template_test%s' "$1"; }
+
+# The template is built beside the old one and then swapped in: clones under the shared lock never
+# see a half-built database. Connections to the template are off (ALLOW_CONNECTIONS false):
+# a stray psql would break the neighbours' CREATE DATABASE … TEMPLATE.
+refresh_template() {
+  local next=${TEMPLATE_DB}_next started
+  started=$(date +%s)
+  log "building the template $TEMPLATE_DB from $SOURCE_DB (pg_dump | pg_restore)…"
+  db_exists "$SOURCE_DB" || die "no $SOURCE_DB: the template is built from the main checkout's dev database (mix setup there)"
+  sql "drop database if exists $next with (force)" >/dev/null
+  sql "create database $next" >/dev/null
+  if ! with_retry bash -o pipefail -c \
+    "pg_dump -Fc -Z0 '$SOURCE_DB' | pg_restore --no-owner --single-transaction --exit-on-error -d '$next'"; then
+    sql "drop database if exists $next with (force)" >/dev/null || true
+    return 1
+  fi
+  if db_exists "$TEMPLATE_DB"; then
+    sql "alter database $TEMPLATE_DB is_template false" >/dev/null
+    sql "drop database $TEMPLATE_DB with (force)" >/dev/null
+  fi
+  sql "alter database $next rename to $TEMPLATE_DB" >/dev/null
+  sql "alter database $TEMPLATE_DB with is_template true allow_connections false" >/dev/null
+  sql "comment on database $TEMPLATE_DB is $(quote_lit "rift-db template of $SOURCE_DB, refreshed_at=$(date +%s)")" >/dev/null
+  log "template ready in $(($(date +%s) - started)) s"
+}
+
+template_age_h() {
+  local c
+  c=$(sql "select shobj_description(oid, 'pg_database') from pg_database where datname = '$TEMPLATE_DB'")
+  [[ $c =~ refreshed_at=([0-9]+) ]] || { echo 999999; return; }
+  echo $((($(date +%s) - BASH_REMATCH[1]) / 3600))
+}
+
+ensure_template() {
+  if ! db_exists "$TEMPLATE_DB" || (($(template_age_h) >= MAX_AGE_H)); then
+    # While one builds the template, the others wait instead of building it again.
+    exec 8>"$LOCK.refresh"
+    flock 8
+    if ! db_exists "$TEMPLATE_DB" || (($(template_age_h) >= MAX_AGE_H)); then
+      exec 9>"$LOCK"
+      flock 9
+      refresh_template
+      flock -u 9
+    fi
+    flock -u 8
+  fi
+}
+
+clone_dev_db() {
+  local db=$1 started
+  started=$(date +%s)
+  ensure_template
+  exec 9>"$LOCK"
+  flock -s 9
+  sql "create database $db template $TEMPLATE_DB" >/dev/null
+  flock -u 9
+  sql "comment on database $db is $(quote_lit "rift copy: $ROOT")" >/dev/null
+  log "$db ready in $(($(date +%s) - started)) s (clone of $TEMPLATE_DB; the branch's migrations: mix ash.migrate)"
+}
+
+set_env_suffix() {
+  local suffix=$1
+  touch "$ENV_FILE"
+  if grep -q '^DATABASE_SUFFIX=' "$ENV_FILE"; then
+    sed -i "s/^DATABASE_SUFFIX=.*/DATABASE_SUFFIX=$suffix/" "$ENV_FILE"
+  else
+    printf '\n# Own databases of this copy: app_template_dev%s, app_template_test%s (bin/rift-db)\nDATABASE_SUFFIX=%s\n' \
+      "$suffix" "$suffix" "$suffix" >>"$ENV_FILE"
+  fi
+}
+
+cmd_create() {
+  [[ -f $ROOT/config/database_suffix.exs ]] || { log "no config/database_suffix.exs: the copy lives on the shared databases"; return 0; }
+  in_copy || [[ ${1:-} == --force ]] || die "not a working copy ($ROOT): the main checkout lives on $SOURCE_DB"
+  # The suffix always comes from this copy's path: the .env of a copy of a copy carries the parent's.
+  local suffix db
+  suffix=$(suffix_for "$ROOT")
+  set_env_suffix "$suffix"
+  db=$(dev_db "$suffix")
+  if db_exists "$db"; then
+    log "$db exists, kept (recreate: bin/rift-db reset)"
+  else
+    clone_dev_db "$db"
+  fi
+  log "dev: $db, test: $(test_db "$suffix") (mix test creates it)"
+}
+
+own_suffix() {
+  local suffix
+  suffix=$(current_suffix)
+  [[ $suffix == _rift_* ]] || die "no DATABASE_SUFFIX=_rift_… in $ENV_FILE: the copy has no databases of its own (bin/rift-db create)"
+  # Someone else's suffix (a copy of a copy where create failed): the parent's databases, not ours.
+  [[ $suffix == "$(suffix_for "$ROOT")" ]] ||
+    die "DATABASE_SUFFIX=$suffix in $ENV_FILE is not this copy's ($(suffix_for "$ROOT")): not touching it"
+  printf '%s' "$suffix"
+}
+
+cmd_reset() {
+  local suffix db
+  suffix=$(own_suffix)
+  db=$(dev_db "$suffix")
+  log "recreating $db (its connections will be dropped)"
+  sql "drop database if exists $db with (force)" >/dev/null
+  clone_dev_db "$db"
+}
+
+# Every database with this suffix: dev and test, with partitions (`__p<partition>`,
+# config/test.exs). The exact name or `__p…`, so that _rift_ab does not drop the databases of
+# the copies _rift_abc and _rift_ab1 (a suffix never holds `__`).
+dbs_of_suffix() {
+  sql "select datname from pg_database
+       where datname = 'app_template_dev$1' or datname ~ '^app_template_test$1(__p.+)?\$'"
+}
+
+drop_suffix() {
+  local suffix=$1 d dbs dropped=0
+  [[ $suffix == _rift_* ]] || die "refusing to drop databases without a _rift_ suffix ('$suffix')"
+  dbs=$(dbs_of_suffix "$suffix") || die "Postgres unreachable, databases $suffix not dropped"
+  for d in $dbs; do
+    sql "drop database if exists $d with (force)" >/dev/null && { log "dropped $d"; dropped=1; }
+  done
+  ((dropped)) || log "no databases with the suffix $suffix"
+}
+
+cmd_drop() {
+  # A copy without its own databases (a branch without bin/rift-db, create failed): nothing to drop.
+  [[ -n $(current_suffix) ]] || { log "the copy has no databases of its own (no DATABASE_SUFFIX in .env)"; return 0; }
+  drop_suffix "$(own_suffix)"
+}
+
+cmd_status() {
+  local suffix d
+  suffix=$(current_suffix)
+  if [[ -z $suffix ]]; then
+    echo "shared databases: app_template_dev, app_template_test (no DATABASE_SUFFIX in .env)"
+    return
+  fi
+  for d in "$(dev_db "$suffix")" "$(test_db "$suffix")"; do
+    if db_exists "$d"; then echo "$d: exists"; else echo "$d: missing"; fi
+  done
+  if db_exists "$TEMPLATE_DB"; then echo "$TEMPLATE_DB: $(template_age_h) h old"; else echo "$TEMPLATE_DB: missing"; fi
+}
+
+# The .env of every copy of the main checkout: rift and git worktree.
+copy_envs() {
+  local main
+  main=$(git -C "$ROOT" config --get rift.source 2>/dev/null || dirname "$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir)")
+  { command -v rift >/dev/null && rift list "$main" 2>/dev/null; ls -d "$main"/.claude/worktrees/*/ 2>/dev/null; } |
+    while read -r p; do [[ -f ${p%/}/.env ]] && printf '%s\n' "${p%/}/.env"; done
+}
+
+# A copy's dev database remembers the copy's path in its comment. No copy there, or its .env
+# names another suffix: the databases are orphans.
+cmd_gc() {
+  local d c path suffix dry=${1:-} envs
+  envs=$(copy_envs | tr "\n" " " || true)
+  sql "select datname || '|' || coalesce(shobj_description(oid, 'pg_database'), '')
+       from pg_database where datname like 'app_template\\_dev\\_rift\\_%'" |
+    while IFS='|' read -r d c; do
+      suffix=${d#app_template_dev}
+      path=${c#rift copy: }
+      if [[ $c != "rift copy: "* ]]; then
+        # No path (the comment was not written): an orphan when no copy refers to it.
+        [[ -n $envs ]] && grep -qx "DATABASE_SUFFIX=$suffix" $envs </dev/null 2>/dev/null && continue
+        path="(no path in the comment)"
+      elif [[ -f $path/.env ]] && grep -qx "DATABASE_SUFFIX=$suffix" "$path/.env"; then
+        continue
+      fi
+      if [[ $dry == --dry-run ]]; then log "would drop the databases $suffix (copy $path is gone or uses others)"; else drop_suffix "$suffix"; fi
+    done
+  # Test databases of copies whose dev database is gone. mix test recreates them when needed.
+  sql "select t.datname from pg_database t
+       where t.datname ~ '^app_template_test_rift_'
+         and not exists (select 1 from pg_database d where d.datname =
+           'app_template_dev' || substring(t.datname from '^app_template_test(_rift_.*?)(?:__p.+)?\$'))" |
+    while read -r d; do
+      [[ -n $d ]] || continue
+      if [[ $dry == --dry-run ]]; then log "would drop $d (the copy's dev database is gone)"; else sql "drop database if exists $d with (force)" >/dev/null && log "dropped $d"; fi
+    done
+}
+
+# An error in a hook must not break creating or removing a copy: the same script runs as
+# its own process (set -e works there as usual), its exit code goes to the log.
+hook() {
+  if ! env -u RIFT_DESTINATION "$0" "$@"; then
+    log "failed; the copy is created/removed without this step. Run it by hand in the copy: bin/rift-db $*"
+  fi
+  return 0
+}
+
+case ${1:-} in
+  create | drop) if [[ -n ${RIFT_DESTINATION:-} ]]; then hook "$@"; elif [[ $1 == create ]]; then shift; cmd_create "$@"; else cmd_drop; fi ;;
+  reset) cmd_reset ;;
+  refresh) exec 9>"$LOCK"; flock 9; refresh_template ;;
+  status) cmd_status ;;
+  gc) shift; cmd_gc "$@" ;;
+  *) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+esac

@@ -1,0 +1,31 @@
+# The dev server under up (a local service runner): `up dev`. Inert without up.
+# The main checkout has no .env: ports 4000 and Vite 5173 (bin/new-app sets them). A rift copy
+# gets its own PORT and VITE_PORT in .env (.rift.toml); `before` loads them.
+# `before` publishes Vite to the tailnet on VITE_PORT+1 (VITE_TAILNET_PORT), so a page opened
+# from another machine by its *.ts.net name can load its scripts; inert without tailscale.
+
+[needs.postgres]
+title = "Postgres"
+port = 5432
+
+[services.dev]
+cmd = "env VITE_PORT=${VITE_PORT:-5173} mix phx.server"
+port_env = "PORT"
+port = 4000
+health = "/health"
+needs = ["postgres"]
+# a copy's database (DATABASE_SUFFIX in .env, config/database_suffix.exs) is a clone of the
+# template, which lags the branch
+before_copy = "mix ash.migrate"
+before = """
+if [ -f .env ]; then set -a; . ./.env; set +a; fi
+export VITE_PORT=${VITE_PORT:-5173}
+export VITE_TAILNET_PORT=${VITE_TAILNET_PORT:-$((VITE_PORT + 1))}
+! command -v tailscale >/dev/null || tailscale serve --bg --https=$VITE_TAILNET_PORT http://127.0.0.1:$VITE_PORT >/dev/null 2>&1 || echo "Vite is not published to the tailnet: from another machine the page has no scripts" >&2
+"""
+
+# Cleanup: the databases of removed rift copies
+[cleanup]
+title = "databases of removed copies"
+check = "bin/rift-db gc --dry-run"
+run = "bin/rift-db gc"

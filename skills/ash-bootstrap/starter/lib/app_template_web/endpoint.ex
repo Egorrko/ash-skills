@@ -14,8 +14,12 @@ defmodule AppTemplateWeb.Endpoint do
     same_site: "Lax"
   ]
 
+  # compress: permessage-deflate, a mount's props are JSON that shrinks ~10x.
+  # timeout: a background tab's timers are throttled (Chrome: once a minute), its 30 s
+  # heartbeat comes late, and the default 60 s closed the socket: the "reconnecting" banner
+  # blinked on every return to the tab
   socket "/live", Phoenix.LiveView.Socket,
-    websocket: [connect_info: [session: @session_options]],
+    websocket: [compress: true, timeout: 300_000, connect_info: [session: @session_options]],
     longpoll: [connect_info: [session: @session_options]]
 
   plug :favicon, dev_server: {PhoenixVite.Components, :has_vite_watcher?, [__MODULE__]}

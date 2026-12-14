@@ -1,6 +1,6 @@
 # Native runtime: a release outside a container
 
-Read when analysis §12 names a runtime other than the Swarm default, typically a
+Read when `product/architecture.md` names a runtime other than the Swarm default, typically a
 `systemd --user` service on the machine the product controls. Every item below
 was hit on a real bootstrap; each is a configuration step, not an installer
 defect.
@@ -17,11 +17,13 @@ devices reach as `http://<host-ip>:<port>/`:
 
 - `config/prod.exs`: remove `force_ssl`. It redirects every request to https,
   which nothing serves.
-- `config/runtime.exs`: `url: [host: host, port: <PORT>, scheme: "http"]`, and
-  `check_origin: :conn`. The default origin check compares the socket origin
-  with `url.host`, so a device that opened the page by IP gets a page whose
-  LiveView socket is refused: it renders, then never connects.
-- The dev endpoint binds `{0, 0, 0, 0}` when §9 names a client on another
+- `config/runtime.exs`: `url: [host: host, port: <PORT>, scheme: "http"]`.
+  `config/prod.exs`: `check_origin: :conn` instead of `true`. The default origin
+  check compares the socket origin with `url.host`, so a device that opened the
+  page by IP gets a page whose LiveView socket is refused: it renders, then never
+  connects. It stays in prod.exs: sobelow's Config.CSWH cannot read a value under
+  runtime.exs's `if config_env() == :prod` and fails the gate.
+- The dev endpoint binds `{0, 0, 0, 0}` when `product/ui.md` names a client on another
   device; phx.new binds loopback.
 - Check the chosen port is free on the owner's machine (`ss -ltnp`) and record
   the taken ones in the analysis metadata.
@@ -64,7 +66,7 @@ then removes both:
 4. `systemd-run --user --unit=<app>-bootstrap-check --property=Type=exec
    --property=EnvironmentFile=<env file> <release>/bin/<app> start`.
 5. `curl` `/health` and `/` from loopback, and `/health` from the LAN address
-   when §9 names a client on another device.
+   when `product/ui.md` names a client on another device.
 6. `systemctl --user stop <app>-bootstrap-check`, drop the scratch database.
 
 The handoff row records all of it, and states that the unit file in `deploy/`

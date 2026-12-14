@@ -17,19 +17,46 @@
 #
 # For finding packages in Debian, search on https://packages.debian.org/.
 
+# The toolchains' versions are those of mise.toml (`mise install` locally): an ARG cannot
+# read a file, so the build checks below that the two agree. A new version changes both.
 ARG ELIXIR_VERSION=1.20.5
 ARG OTP_VERSION=29.1.2
+ARG NODE_VERSION=26.13.1
 ARG DEBIAN_VERSION=trixie-20261104-slim
 
 ARG BUILDER_IMAGE="docker.io/hexpm/elixir:${ELIXIR_VERSION}-erlang-${OTP_VERSION}-debian-${DEBIAN_VERSION}"
 ARG RUNNER_IMAGE="docker.io/debian:${DEBIAN_VERSION}"
+# Node from its official image on the same Debian (trixie), not Debian's older nodejs package
+ARG NODE_IMAGE="docker.io/node:${NODE_VERSION}-trixie-slim"
+
+FROM ${NODE_IMAGE} AS node
 
 FROM ${BUILDER_IMAGE} AS builder
 
+ARG ELIXIR_VERSION
+ARG OTP_VERSION
+ARG NODE_VERSION
+
 # install build dependencies
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends build-essential git nodejs npm \
+  && apt-get install -y --no-install-recommends build-essential git \
   && rm -rf /var/lib/apt/lists/*
+
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+  && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
+
+# the versions of mise.toml, the ARGs above and the installed tools agree: a --build-arg
+# that moves one of them fails here, not in production
+COPY mise.toml /tmp/mise.toml
+RUN set -eu; \
+  grep -qx "erlang = \"${OTP_VERSION}\"" /tmp/mise.toml; \
+  grep -qx "elixir = \"${ELIXIR_VERSION}-otp-${OTP_VERSION%%.*}\"" /tmp/mise.toml; \
+  grep -qx "node = \"${NODE_VERSION}\"" /tmp/mise.toml; \
+  test "$(node --version)" = "v${NODE_VERSION}"; \
+  elixir --version | grep -q "^Elixir ${ELIXIR_VERSION} "; \
+  rm /tmp/mise.toml
 
 
 # prepare build dir
@@ -41,6 +68,8 @@ RUN mix local.hex --force \
 
 # set build ENV
 ENV MIX_ENV="prod"
+# hex.pm answers slowly at times, and the default 60 s timeout fails the whole build
+ENV HEX_HTTP_TIMEOUT=120
 
 # install mix dependencies
 COPY mix.exs mix.lock ./

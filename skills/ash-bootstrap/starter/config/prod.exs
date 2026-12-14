@@ -1,5 +1,4 @@
 import Config
-config :live_vue, ssr_module: LiveVue.SSR.QuickBEAM, ssr: true
 
 # Note we also include the path to a cache manifest
 # containing the digested version of static files. This
@@ -7,6 +6,12 @@ config :live_vue, ssr_module: LiveVue.SSR.QuickBEAM, ssr: true
 # which you should run after static files are built and
 # before starting your production server.
 config :app_template, AppTemplateWeb.Endpoint, []
+
+# The LiveView socket is accepted from the url host (PHX_HOST) only. A release opened by
+# several names (an IP on a LAN, the tailnet) sets `:conn`: the host that served the page.
+# Set here, not in runtime.exs: sobelow (Config.CSWH) reads check_origin from config.exs,
+# prod.exs and runtime.exs, and a value under runtime.exs's `if` is unknown to it.
+config :app_template, AppTemplateWeb.Endpoint, check_origin: true
 
 # Force using SSL in production. This also sets the "strict-security-transport" header,
 # known as HSTS. A native runtime serving plain http removes this (NATIVE_RUNTIME.md).
@@ -19,12 +24,6 @@ config :app_template, AppTemplateWeb.Endpoint,
       hosts: ["localhost", "127.0.0.1"]
     ]
   ]
-
-# Configure Swoosh API Client
-config :swoosh, api_client: Swoosh.ApiClient.Req
-
-# Disable Swoosh Local Memory Storage
-config :swoosh, local: false
 
 # Do not print debug messages in production
 config :logger, level: :info

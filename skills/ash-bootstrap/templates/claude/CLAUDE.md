@@ -1,31 +1,69 @@
-<!-- Template: /ash-bootstrap fills the <...> fields from the analysis. Keep it short:
-     every line is read on every turn. Detail goes to docs/ behind a pointer. -->
-<Product> — <one line from analysis §1>. Phoenix + Ash + LiveVue: every screen is a Vue
+<!-- Template: bin/new-app puts it at the project root as CLAUDE.md (AGENTS.md links to it);
+     /ash-bootstrap fills the <...> fields from docs/product/. Keep it short: every line is
+     read on every turn. Detail goes to docs/ behind a pointer. -->
+<Product> — <one line from docs/product/README.md, Purpose>. Phoenix + Ash + LiveVue: every screen is a Vue
 component in `assets/vue` hosted by a LiveView.
 
 ## Glossary
 
-<From analysis §1 Glossary: each term the owner uses, what it is in the product, and the
+<From docs/product/README.md, Glossary: each term the owner uses, what it is in the product, and the
 module, route, or component it lives in. Synonyms point at one term. A term the owner
-stopped using is listed with the one that replaced it.>
+stopped using is listed with the one that replaced it. One line per term: the owner's word,
+what it is in a phrase, the module or route. How it behaves goes to the module's @moduledoc
+or docs/product/, not here.>
 
 ## Done means green
 
 `mix precommit` is the gate; its checks are the alias in `mix.exs`. Run it once at the
 end of a change and fix everything red in it. While working, run only what the change
-touches: `mix test <files>`, `npx vitest run <file>`, `npm run lint:all`.
+touches: `mix test <files>`, `npx vitest run <file>`, `npm run lint:all`. A green branch
+is merged into the main branch; after the merge `mix precommit` runs again on the result.
 
 - `live_vue_contract` checks props (`defineProps<T>()`) and events (`useLiveEvents<T>()`)
   between LiveView and Vue: a compile error or a failing test names the component and the
   key. Fix the side that is wrong; `assets/vue/contract.json` is generated and committed.
   Every `pushEvent` goes through `useLiveEvents`.
 - Product code reaches the database through Ash actions; `Repo` is called only in the
-  files `.credo.exs` lists with a reason.
-- Each Ash domain declares `use Boundary` with the domains it calls. A new dependency
-  goes into that list on purpose; a cycle means the behavior belongs elsewhere.
+  files `.credo.exs` lists with a reason. An Ash call goes with the actor, so the policies
+  decide; `authorize?: false` appears only in the files `.credo.exs` lists with a reason.
+- Each Ash domain declares `use Boundary` with the domains it calls and `exports` an
+  explicit list: its facade and what others use, never `:all`. A new dependency goes
+  into that list on purpose; a cycle means the behavior belongs elsewhere.
 - Client logic that is more than markup goes into a `.ts` module with a vitest test.
+- A file holds at most 600 lines (`Checks.FileLength`; precommit names the ones past 570).
+  A longer one is split by responsibility or listed in the check's `excluded` in
+  `.credo.exs` with the reason; squeezing code to fit the limit is not a fix.
+- External HTTP goes through Req with options from config (`config :<app>, :<name>_req_options`);
+  `config/test.exs` sets `plug: {Req.Test, <Module>}`. Other side effects (shell, OS,
+  bots) sit behind a behaviour chosen in config; tests use an in-memory fake.
+- A test waits for another process with `eventually/2` (`test/support`), never
+  `Process.sleep`.
+- A comment says why the code is so, in words that stay true: no slice numbers, review or
+  audit ids, or sections of a document that will be archived.
+- Code that must not reach the release (dev routes, demo data, dev-only mix tasks) lives
+  in `dev/`.
+
+## Autonomous work
+
+Without the owner in the loop an agent fixes bugs, writes tests, refactors inside a module,
+and builds a feature whose decisions are already in `docs/product/`. It does not decide for
+the owner: who sees and changes what (policies, roles, accounts), the data model (a new Ash
+resource, a migration of existing data), a new domain dependency in `use Boundary`, a new
+library or external service, loosening a gate (`.credo.exs`, `credo/`, the lint configs).
+Such a question goes to `docs/product/questions.md` as `kind: blocking` with the options, and
+the work moves on to what it does not block. A cheap default the agent took itself is a
+`kind: decision-to-confirm` entry there, with the alternative.
+Each piece of work lives in its own copy and branch; a green branch is merged without waiting.
+`bin/arch-touch <branch>` lists what in its diff is an owner's decision: the merge report
+names each hit, and the owner may revert it later.
 
 ## Look at the screen
+
+Screen design happens in the stack: a new screen starts as its Vue component on sample data in
+its own branch, the owner judges it live, then it gets real data. No standalone HTML mockups.
+The owner's mockups (Figma frames, sketches) go to `docs/notes/design/<date>-<screen>` and are
+that screen's reference; a reference is a guide to content and states, and a difference is a
+defect only where the result is worse.
 
 A visual change is checked by its screenshot: `node bin/shot.mjs <path> out.png`, signed
 in: `--as <name>` (dev route `/dev/login/:name`), phone: `--size 390x844`. Read the image
@@ -35,14 +73,30 @@ A copy of this repository runs its own server on free ports, `PORT=<p> VITE_PORT
 
 ## Ash
 
+A change of an Ash resource, a LiveView or the LiveVue bridge starts with its skill: `ash-framework`, `phoenix-framework`, `live-vue` (`.claude/skills`, built by `mix usage_rules.sync`).
+
 Migrations are generated: `mix ash.codegen <name>` after a resource change, never written
 by hand except for data migrations. Docs: `mix usage_rules.docs Module.fun`,
 `mix usage_rules.search_docs "query" -p package`.
 
 ## Docs
 
-- `docs/PRODUCT_ANALYSIS.md`: what the product must do; the slices and what is done.
-- `docs/BOOTSTRAP_HANDOFF.md`: how the project was created, open questions.
+- `docs/product/`: what the product must do. `README.md` is the entry: purpose, glossary,
+  roles, the areas and which file holds what; open only the files the work touches. An
+  owner's decision or a new principle goes into the file it concerns, with its date; a
+  number, a limit or a field lives only in the code.
+- `docs/product/features/<area>.yml`: the work, one entry per feature with its status;
+  a change that adds or changes a feature edits its entry in the same commit.
+- `docs/product/questions.md`: open questions, agent decisions to confirm, owner actions.
+- `docs/product/decisions/NNNN-<slug>.md`: a decision that changes how the code is built (an
+  engine, a model, a contract), with the options and why; `status: proposed` until the
+  owner accepts it; a later one supersedes it, the old one says so.
+- `docs/product/history/`: finished material; not read by default.
+- `docs/BOOTSTRAP_HANDOFF.md`: how the project was created; it does not change.
+- `docs/notes/`: facts found while building (an external API, a measurement, a spike);
+  `docs/notes/design/`: the owner's mockups.
+- Progress is what `features/` and git say; no separate progress reports, no HTML reports.
+  Open GitHub issues hold only the work in progress and its blockers.
 <Source product, for a replatform: `<SOURCE_PATH>` is the authority on existing behavior,
  `docs/notes/screens/` holds its screenshots: a guide to content and states, not a pixel
  target.>

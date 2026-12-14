@@ -38,6 +38,11 @@ export default [
     },
     linterOptions: { reportUnusedDisableDirectives: "error" },
     rules: {
+      // Checks.FileLength of .credo.exs for the client: a file holds at most 600 lines, counted
+      // as wc -l does (precommit names the ones past 570). oxlint counts a .vue file's <script>
+      // only, so .vue is here and .ts, .js, .mjs in .oxlintrc.json. A longer file is split by
+      // responsibility; squeezing code to fit is not a fix.
+      "max-lines": ["error", { max: 600, skipBlankLines: false, skipComments: false }],
       "vue/no-parsing-error": "error",
       "vue/require-explicit-emits": "error",
       "vue/no-unused-emit-declarations": "error",

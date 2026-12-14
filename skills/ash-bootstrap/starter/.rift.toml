@@ -1,0 +1,39 @@
+# Rift copies of this checkout (rift create, or Claude Code worktrees through rift-claude).
+# Inert without rift: nothing else reads this file. The main checkout has no .env and runs on
+# the ports of config/runtime.exs and config/dev.exs; a copy reads its own ports from .env.
+version = 1
+
+[[hooks.postcreate]]
+run = "rift-claude prep"
+
+# _build comes along compiled; without this Mix sees a new project root and rebuilds all of it.
+[[hooks.postcreate]]
+run = "rift-claude relocate-mix"
+
+# Each copy gets its own Phoenix and Vite ports in .env (bin/new-app sets the bases).
+[[hooks.postcreate]]
+run = "rift-claude ports PORT=4010 VITE_PORT=5183"
+
+# node_modules came along from the main checkout and can be behind package-lock.json: npm ci
+# when the lock changed since the last install here. A failure never blocks the copy.
+[[hooks.postcreate]]
+run = "h=$(sha256sum package-lock.json | cut -c1-64); [ \"$(cat node_modules/.lock-hash 2>/dev/null)\" = \"$h\" ] || { npm ci --no-audit --no-fund >/dev/null 2>&1 && echo \"$h\" > node_modules/.lock-hash || echo 'rift: npm ci failed, run it by hand' >&2; }"
+
+# Each copy gets its own dev and test databases: DATABASE_SUFFIX in .env, the dev one cloned
+# from app_template_dev_template (bin/rift-db, config/database_suffix.exs). A failure never
+# blocks the copy.
+[[hooks.postcreate]]
+run = "[ ! -x bin/rift-db ] || bin/rift-db create"
+
+# The git worktrees of the main checkout (.claude/worktrees) came along in the snapshot: other
+# tasks' checkouts, useless in a copy. Deleted in the background: tens of thousands of files.
+[[hooks.postcreate]]
+run = "[ \"$PWD\" = \"$RIFT_SOURCE\" ] || [ ! -d .claude/worktrees ] || { mv .claude/worktrees .claude/.worktrees-drop && git worktree prune && (setsid rm -rf .claude/.worktrees-drop >/dev/null 2>&1 </dev/null &); }"
+
+# Runs inside the copy being removed: first its runs under up, they hold its ports.
+[[hooks.preremove]]
+run = "! command -v up >/dev/null || timeout 60 up down --all || true"
+
+# Then its databases: the dev server held the dev one.
+[[hooks.preremove]]
+run = "[ ! -x bin/rift-db ] || bin/rift-db drop"

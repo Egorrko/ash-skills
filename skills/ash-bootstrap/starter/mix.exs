@@ -59,7 +59,9 @@ defmodule AppTemplate.MixProject do
   end
 
   # Specifies which paths to compile per environment.
-  defp elixirc_paths(:test), do: ["lib", "test/support"]
+  # dev/ holds code that never ships: dev-only mix tasks, generators, demo data
+  defp elixirc_paths(:test), do: ["lib", "dev", "test/support"]
+  defp elixirc_paths(:dev), do: ["lib", "dev"]
   defp elixirc_paths(_), do: ["lib"]
 
   # Specifies your project dependencies.
@@ -67,10 +69,11 @@ defmodule AppTemplate.MixProject do
   # Type `mix help deps` for examples and options.
   defp deps do
     [
-      {:quickbeam, "~> 0.8"},
       {:live_vue, "~> 1.0"},
       {:live_vue_contract, "~> 0.5"},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
+      {:sobelow, "~> 0.19", only: [:dev, :test], runtime: false},
+      {:mix_audit, "~> 2.1", only: [:dev, :test], runtime: false},
       {:boundary, "~> 0.12", runtime: false},
       {:sourceror, "~> 1.8", only: [:dev, :test]},
       {:oban, "~> 2.0"},
@@ -97,7 +100,6 @@ defmodule AppTemplate.MixProject do
        app: false,
        compile: false,
        depth: 1},
-      {:swoosh, "~> 1.16"},
       {:req, "~> 0.5"},
       {:telemetry_metrics, "~> 1.0"},
       {:telemetry_poller, "~> 1.0"},
@@ -121,18 +123,27 @@ defmodule AppTemplate.MixProject do
       "ecto.reset": ["ecto.drop", "ecto.setup"],
       test: ["ash.setup --quiet", "test"],
       "assets.setup": ["phoenix_vite.npm assets install"],
-      "assets.build": [
-        "phoenix_vite.npm vite build --manifest --ssrManifest --emptyOutDir true",
-        "phoenix_vite.npm vite build --emptyOutDir false --ssr js/server.js --outDir ../priv/static"
-      ],
+      "assets.build": ["phoenix_vite.npm vite build --manifest --emptyOutDir true"],
       "assets.deploy": [
         "assets.build"
       ],
       precommit: [
         "compile --warnings-as-errors",
         "deps.unlock --unused",
+        # known advisories of the lock: Hex's own database (EEF, GHSA) online; a registry
+        # timeout falls back to the cache that deps.get refreshes, an advisory fails both.
+        # An accepted advisory goes to hex: [ignore_advisories: [...]] in project/0, each
+        # with the reason it does not reach the app.
+        "cmd --shell mix hex.audit || HEX_OFFLINE=1 mix hex.audit",
+        # mix_audit's database (mirego/elixir-security-advisories) on top
+        "deps.audit",
         "format",
         "credo --strict",
+        # Phoenix security checks, every confidence: false positives are skipped in place
+        # with a reason (.sobelow-conf)
+        "sobelow",
+        # names the files near the length limit of Checks.FileLength; never fails
+        "app_template.file_length",
         # INSTALLER_DEFECTS: the root layout reads the Vite manifest, so tests need a build
         "assets.build",
         "cmd npx vue-tsc --noEmit",

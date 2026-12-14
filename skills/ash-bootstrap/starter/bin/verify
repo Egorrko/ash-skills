@@ -28,7 +28,22 @@ prod_env() {
   export SECRET_KEY_BASE=$(head -c 48 /dev/urandom | base64 -w0) PHX_HOST=localhost
 }
 
-prod_build() ( prod_env; mix assets.build && mix compile --warnings-as-errors )
+# Warm cache from bin/new-app (_build/.starter-cache): the deps compiled for prod come from it,
+# and the first prod build of this starter version fills it.
+starter_cache=$(cat _build/.starter-cache 2>/dev/null || true)
+prod_cache_restore() {
+  [[ -n $starter_cache && -d $starter_cache/_build/prod && ! -d _build/prod ]] || return 0
+  cp -a --reflink=auto "$starter_cache/_build/prod" _build/prod
+}
+prod_cache_save() {
+  [[ -n $starter_cache && -f $starter_cache/.complete && ! -d $starter_cache/_build/prod ]] || return 0
+  local tmp="$starter_cache/_build/prod.tmp.$$"
+  cp -a --reflink=auto _build/prod "$tmp"
+  rm -rf "$tmp/lib/$app" "$tmp/consolidated" "$tmp/rel"
+  mv "$tmp" "$starter_cache/_build/prod"
+}
+
+prod_build() ( prod_env; prod_cache_restore; mix assets.build && mix compile --warnings-as-errors && prod_cache_save )
 
 release_boot() (
   prod_env
@@ -45,7 +60,8 @@ release_boot() (
   done
   echo "/health on :$port → $code"
   "_build/prod/rel/$app/bin/$app" stop
-  mix ecto.drop --force-drop >/dev/null 2>&1
+  # --force: in prod ecto.drop asks for confirmation, and an unanswered prompt left the database
+  mix ecto.drop --force --force-drop >/dev/null 2>&1
   exit $ok
 )
 

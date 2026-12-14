@@ -5,7 +5,7 @@
   configs: [
     %{
       name: "default",
-      files: %{included: ["lib/", "test/"], excluded: [~r"/_build/", ~r"/deps/"]},
+      files: %{included: ["lib/", "dev/", "test/"], excluded: [~r"/_build/", ~r"/deps/"]},
       requires: ["credo/checks/*.ex"],
       strict: true,
       checks: %{
@@ -23,8 +23,31 @@
                included: ["lib/"]
              }
            ]},
+          {Checks.AuthorizeFalse,
+           [
+             files: %{
+               # Each entry says why the file reads or writes past the policies.
+               excluded: [],
+               included: ["lib/app_template/", "lib/app_template_web/"]
+             }
+           ]},
           {Checks.DomainBoundary, []},
-          {Checks.FileLength, [max_lines: 600]}
+          # the prose of lib/ names no slice, archived section or audit item
+          {Checks.HistoryRefs,
+           [
+             files: %{
+               # Each entry says why the file may point at the history.
+               excluded: [],
+               included: ["lib/app_template/", "lib/app_template_web/"]
+             }
+           ]},
+          {Checks.FileLength,
+           [
+             max_lines: 600,
+             warn_lines: 570,
+             # Each entry says why this file stays past the warning line instead of being split.
+             excluded: %{}
+           ]}
         ]
       }
     }

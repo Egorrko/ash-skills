@@ -38,3 +38,6 @@ node_modules/
 
 # bin/verify logs
 /log/
+
+# per-copy ports and DATABASE_SUFFIX (rift-claude, bin/rift-db)
+/.env

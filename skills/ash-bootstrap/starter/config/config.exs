@@ -7,7 +7,11 @@
 # General application configuration
 import Config
 
-config :live_vue, ssr: true, shared_props: []
+# No server render: the dead render carries the mount point and the browser draws the
+# component. QuickJS (LiveVue.SSR.QuickBEAM) has no Intl, and screens that format a date or
+# a number answered 500 in prod. Turn it on only after a dead-render test of every screen
+# in prod mode.
+config :live_vue, ssr: false, shared_props: []
 
 config :phoenix_vite, PhoenixVite.Npm,
   assets: [args: [], cd: Path.expand("..", __DIR__)],
@@ -90,21 +94,18 @@ config :app_template, AppTemplateWeb.Endpoint,
     layout: false
   ],
   pubsub_server: AppTemplate.PubSub,
-  live_view: [signing_salt: "5QvN2Odi"]
+  # a screen idle 3 s (not 15) sheds the garbage of its last burst: a mount that loads a
+  # page of data leaves a heap many times its assigns until the process hibernates
+  live_view: [signing_salt: "5QvN2Odi", hibernate_after: 3_000]
+
+# Content-Security-Policy of every page (AppTemplateWeb.CSP); dev.exs reports instead of
+# blocking and adds the Vite dev server
+config :app_template, AppTemplateWeb.CSP, mode: :enforce, sources: []
 
 # Configure LiveView
 config :phoenix_live_view,
   # the attribute set on all root tags. Used for Phoenix.LiveView.ColocatedCSS.
   root_tag_attribute: "phx-r"
-
-# Configure the mailer
-#
-# By default it uses the "Local" adapter which stores the emails
-# locally. You can see the emails in your browser, at "/dev/mailbox".
-#
-# For production it's recommended to configure a different adapter
-# at the `config/runtime.exs`.
-config :app_template, AppTemplate.Mailer, adapter: Swoosh.Adapters.Local
 
 # Configure Elixir's Logger
 config :logger, :default_formatter,

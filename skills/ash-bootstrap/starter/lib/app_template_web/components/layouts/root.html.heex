@@ -9,9 +9,10 @@
       names={["js/app.js", "css/app.css"]}
       manifest={{:app_template, "priv/static/.vite/manifest.json"}}
       dev_server={PhoenixVite.Components.has_vite_watcher?(AppTemplateWeb.Endpoint)}
-      to_url={fn p -> static_url(@conn, p) end}
+      to_url={&asset_url(@conn, &1)}
+      nonce={@conn.assigns[:csp_nonce]}
     />
-    <script>
+    <script nonce={@conn.assigns[:csp_nonce]}>
       (() => {
         const systemTheme = () => matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 

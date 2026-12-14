@@ -9,19 +9,28 @@ export default defineConfig({
     host: "127.0.0.1",
     port: Number(process.env.VITE_PORT ?? 5173),
     strictPort: true,
-    cors: { origin: `http://localhost:${process.env.PORT ?? 4000}` },
+    // The page's origin: any port of localhost and its subdomains (<branch>.app.localhost),
+    // of 127.0.0.1, and a tailnet address (*.ts.net) when the page is opened from another
+    // machine (VITE_TAILNET_PORT, .up.toml).
+    cors: {
+      origin:
+        /^https?:\/\/(?:[^/:]+\.)?localhost(?::\d+)?$|^https?:\/\/127\.0\.0\.1(?::\d+)?$|^https:\/\/[^/:]+\.ts\.net(?::\d+)?$/,
+    },
+    // tailscale serve forwards the tailnet name as the Host
+    allowedHosts: [".ts.net"],
+    // the HMR socket of a tailnet page goes to the tailnet port; a local page fails it and
+    // falls back to the server's own port
+    hmr: process.env.VITE_TAILNET_PORT
+      ? { clientPort: Number(process.env.VITE_TAILNET_PORT) }
+      : undefined,
   },
   optimizeDeps: {
     // https://vitejs.dev/guide/dep-pre-bundling#monorepos-and-linked-dependencies
     include: ["live_vue", "phoenix", "phoenix_html", "phoenix_live_view"],
   },
-  ssr: {
-      noExternal: process.env.NODE_ENV === "production" ? true : undefined,
-      resolve: { conditions: ["import", "module", "browser", "default"] },
-    },
-    build: {
+  // No server render (config :live_vue, ssr: false): the screens render in the browser only.
+  build: {
     manifest: false,
-    ssrManifest: false,
     rollupOptions: {
       input: ["js/app.js", "css/app.css"],
     },

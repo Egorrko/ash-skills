@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Lists what in a branch's diff is the owner's decision (CLAUDE.md, "Autonomous work"): access,
+# the data model, gates, dependencies, runtime config. The merge report names each hit; the owner
+# may revert it later.
+#
+#   bin/arch-touch [branch] [base]   branch: HEAD by default; base: origin's default branch, else main, else master
+#
+# Exit 0: nothing found; exit 1: the hits are printed.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+branch=${1:-HEAD}
+if [ -n "${2:-}" ]; then
+  base=$2
+else
+  base=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)
+  if [ -z "$base" ]; then
+    for b in main master; do
+      if git rev-parse --verify --quiet "$b" >/dev/null; then base=$b; break; fi
+    done
+  fi
+  [ -n "$base" ] || { echo "arch-touch: no base branch, pass it as the second argument" >&2; exit 2; }
+fi
+range="$base...$branch"
+hits=0
+
+say() { echo "$1"; hits=1; }
+
+# Paths: access, migrations and schema, gates, dependencies, runtime config.
+while read -r f; do
+  [ -z "$f" ] && continue
+  case "$f" in
+    lib/*/accounts/*|lib/*/accounts.ex) say "access: $f" ;;
+    lib/*/checks/*) say "access check: $f" ;;
+    priv/repo/migrations/*|priv/resource_snapshots/*) say "schema: $f" ;;
+    .credo.exs|credo/*|.oxlintrc*.json|eslint.config.*|stylelint.config.*|.dependency-cruiser.cjs|knip.ts|tsconfig.json|.sobelow-conf) say "gate: $f" ;;
+    mix.exs|mix.lock|package.json|package-lock.json|native/*/Cargo.toml) say "dependency: $f" ;;
+    config/runtime.exs) say "runtime config: $f" ;;
+  esac
+done <<< "$(git diff --name-only "$range")"
+
+# Added lines: policies, calls past the policies, domain dependencies.
+added=$(git diff -U0 "$range" -- lib | grep -E '^\+[^+]' || true)
+report() { grep -nE "$1" <<< "$added" | sed "s/^/$2: /" && hits=1 || true; }
+report 'policies do|authorize_if|forbid_if|bypass ' 'policy'
+report 'authorize\?: false' 'authorize?: false'
+report 'use Boundary|deps: \[|exports: ' 'boundary'
+
+# New Ash resources: a new entity is a model decision.
+while read -r f; do
+  [ -z "$f" ] && continue
+  git show "$branch:$f" | grep -q 'use Ash.Resource' && say "new resource: $f"
+done <<< "$(git diff --name-only --diff-filter=A "$range" -- lib)"
+
+exit $hits

@@ -31,12 +31,15 @@ import liveVueApp from "../vue"
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
+  // the "no connection" flash waits out a short drop instead of blinking
+  disconnectedTimeout: 3000,
   params: {_csrf_token: csrfToken},
   hooks: {...colocatedHooks, ...getHooks(liveVueApp)},
 })
 
-// Show progress bar on live navigation and form submits
-topbar.config({barColors: {0: "#29d"}, shadowColor: "rgba(0, 0, 0, .3)"})
+// Show progress bar on live navigation and form submits, in the theme's --primary
+const accent = getComputedStyle(document.documentElement).getPropertyValue("--primary").trim() || "#29d"
+topbar.config({barColors: {0: accent}, shadowColor: "rgba(0, 0, 0, .3)"})
 window.addEventListener("phx:page-loading-start", _info => topbar.show(300))
 window.addEventListener("phx:page-loading-stop", _info => topbar.hide())
 

@@ -28,8 +28,6 @@ const pages = walk(join(root, "assets/vue"), f => f.endsWith(".vue"))
 const config: KnipConfig = {
   entry: [
     "assets/js/app.{js,ts}",
-    // LiveVue's SSR entry, built by Vite for the server
-    "assets/js/server.{js,ts}",
     "assets/css/app.css",
     "assets/vue/index.ts",
     ...pages,

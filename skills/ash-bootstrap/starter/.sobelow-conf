@@ -1,0 +1,16 @@
+# Sobelow in mix precommit. Every finding fails the gate, low confidence included; a
+# false positive is skipped where it is, with a `# sobelow_skip ["Module"]` comment and
+# the reason above the function or pipeline.
+[
+  verbose: false,
+  private: true,
+  skip: true,
+  router: "lib/app_template_web/router.ex",
+  exit: "low",
+  format: "compact",
+  out: nil,
+  threshold: :low,
+  ignore: [],
+  ignore_files: [],
+  version: false
+]

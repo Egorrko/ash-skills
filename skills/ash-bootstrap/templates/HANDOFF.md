@@ -1,5 +1,10 @@
 # Bootstrap handoff
 
+This file records how the project was created. It is written once, in B5, and does not change
+after that. It is not a log: a feature's verification goes into its commit message, what it
+uncovered into `docs/product/` or the code. The work is in `docs/product/features/`; the open
+questions and the agent decisions waiting for the owner are in `docs/product/questions.md`.
+
 ## Paths and revisions
 
 - Origin: source path and revision | new product
@@ -15,7 +20,7 @@
 
 ## Selected target stack
 
-Installed packages and the analysis section each one serves.
+Installed packages and the `docs/product/` file and section each one serves.
 
 ## Exact bootstrap command
 
@@ -26,8 +31,8 @@ Installed packages and the analysis section each one serves.
 ## Setup performed
 
 Authentication providers, integrations, runtime variables, generated
-configuration, frontend setup. Each §12 deviation with the bootstrap steps it
-replaced.
+configuration, frontend setup. Each deviation in `docs/product/architecture.md`,
+"Deviations", with the bootstrap steps it replaced.
 
 ## Installation obstacles
 
@@ -37,7 +42,7 @@ are listed by name. Empty is a valid answer.
 
 ## Deployment
 
-- Runtime profile per analysis §12 (Swarm, Kubernetes, native):
+- Runtime profile per `docs/product/architecture.md`, "Runtime and deployment" (Swarm, Kubernetes, native):
 - Artefact written (`deploy/stack.yml` + `Makefile`, the cluster's manifests, or the runtime's own unit):
 - Image workflow: `.github/workflows/image.yml`, or `not applicable` (native):
 - Registry and image name, or `not applicable`:
@@ -46,10 +51,10 @@ are listed by name. Empty is a valid answer.
 
 ## Project instructions, skills and harness
 
-- `CLAUDE.md` written from the template; glossary terms carried from analysis §1:
+- `CLAUDE.md` written from the template; glossary terms carried from `docs/product/README.md`, "Glossary":
 - Composed project skills and the packages contributing to each:
 - Skill reminder hook in `.claude/settings.json`:
-- Harness parts installed, or skipped with the §12 deviation that removes them:
+- Harness parts installed, or skipped with the deviation in `docs/product/architecture.md` that removes them:
 
 ## Verification
 
@@ -81,27 +86,35 @@ failing line, and the image workflow is its check once the repository has a remo
 | Release migrations from the image (image) | `docker run ... <app>:bootstrap /app/bin/migrate` | |
 | Container boot and `/health` (image) | `docker run -d ...`; `curl` on `/health` | |
 | Image workflow is valid (image) | `.github/workflows/image.yml` parses; its `env` carries every variable `runtime.exs` requires | |
-| Release boot under the product's runtime (other) | the unit or command from §12; `curl` on `/health` | |
-| LAN reachability (a §9 client on another device) | `curl` on `/health` from the host's LAN address | |
-| Client compatibility (a §9 client with a constrained browser) | the bundle target and stylesheet checked against the client per §12 Deviations | |
+| Release boot under the product's runtime (other) | the unit or command from `architecture.md`, "Runtime and deployment"; `curl` on `/health` | |
+| LAN reachability (a `ui.md` client on another device) | `curl` on `/health` from the host's LAN address | |
+| Client compatibility (a `ui.md` client with a constrained browser) | the bundle target and stylesheet checked against the client per `architecture.md`, "Deviations" | |
 | `.env.example` and startup documentation | | |
 
-## First vertical slice
+## Agent decisions to confirm
 
-The agreed first slice, copied from the analysis.
-
-## Open questions
-
-The queue of unresolved decisions. Each entry states what it **blocks**: the
-slice that cannot be built until it is answered, or `nothing yet`. Answered
-entries stay, marked resolved with the answer and the slice that settled it.
+Defaults the bootstrap took without the owner, each a `kind: decision-to-confirm` entry in
+`docs/product/questions.md` (a default that changes how the code is built also has
+`docs/product/decisions/NNNN-<slug>.md`, `status: proposed`). The owner confirms or reverses
+each there; a reversed one becomes a feature in `docs/product/features/`.
 
 ```text
-- [ ] 1. <question> — blocks: <slice, or "nothing yet">
-- [x] 2. <question> — resolved in slice 3: <the decision>
+- Q-<slug>: <decision> — instead of: <the alternative>
+```
+
+## Open questions at bootstrap
+
+The blocking questions and owner actions open when the bootstrap ended, by id; their state is
+kept in `docs/product/questions.md`, not here.
+
+```text
+- Q-<slug> — blocks: <feature id, or "nothing yet">
+- Q-<slug> (owner action: <what to obtain or do outside the repo>) — blocks: <feature id>
 ```
 
 ## Continuing from here
+
+The first feature: `<id>` in `docs/product/features/<area>.yml`.
 
 Start a new Claude Code session from this repository root, so the generated
 project instructions and skills load as context, and run:
@@ -110,10 +123,11 @@ project instructions and skills load as context, and run:
 /next-slice
 ```
 
-It reads this handoff and the analysis, implements the first vertical slice end
-to end, verifies it, and commits. Run it again for each following slice, or name
-one with `/next-slice <slice>`; a request outside the analysis becomes a slice
-the same way.
+It takes the next `planned` feature from `docs/product/features/`, implements it end
+to end in its own copy, verifies it, and merges it. Name one with `/next-slice <id>`; a
+request outside `docs/product/` becomes a feature the same way. `/next-slice` with a
+list of remarks runs them as a batch; `review` and `acceptance` run the review and
+the acceptance against `docs/product/`.
 
 Dev login, with authentication: while `mix phx.server` runs, open
 `http://localhost:<PORT>/dev/login/<name>` to see any screen as that user.

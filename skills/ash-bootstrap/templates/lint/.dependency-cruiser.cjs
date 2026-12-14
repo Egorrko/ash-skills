@@ -5,8 +5,7 @@ module.exports = {
     {
       name: "no-circular",
       severity: "error",
-      comment: "A runtime import cycle: a module in it sees its neighbour half-loaded. Cycles through import type only do not count.",
-      // shadcn-vue generates Component.vue <-> index.ts cycles for cva variants (badge, button)
+      comment: "A runtime import cycle: a module in it sees its neighbour half-loaded. Cycles through import type only do not count. shadcn-vue generates Badge.vue <-> index.ts (variants) cycles by design, so its primitives are exempt.",
       from: { pathNot: "^assets/components/ui/" },
       to: { circular: true, viaOnly: { dependencyTypesNot: ["type-only", "type-import", "dynamic-import"] } },
     },
@@ -20,7 +19,7 @@ module.exports = {
     {
       name: "no-npm-cn",
       severity: "error",
-      comment: "cn comes from @/lib/utils; shadcn-vue add rewrites it to the unrelated npm package cn (INSTALLER_DEFECTS.md).",
+      comment: 'shadcn-vue add rewrites "@/lib/utils" to the unrelated npm package "cn": import { cn } from "@/lib/utils" and npm uninstall cn.',
       from: {},
       to: { path: "^cn$|(^|/)node_modules/cn/" },
     },

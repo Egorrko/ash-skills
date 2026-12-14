@@ -26,6 +26,7 @@ defmodule AppTemplate.DataCase do
       import Ecto.Changeset
       import Ecto.Query
       import AppTemplate.DataCase
+      import AppTemplate.Eventually
     end
   end
 
@@ -38,9 +39,20 @@ defmodule AppTemplate.DataCase do
   Sets up the sandbox based on the test tags.
   """
   def setup_sandbox(tags) do
-    pid = Sandbox.start_owner!(AppTemplate.Repo, shared: not tags[:async])
+    pid =
+      Sandbox.start_owner!(AppTemplate.Repo,
+        shared: not tags[:async],
+        ownership_timeout: lease(tags)
+      )
+
     on_exit(fn -> Sandbox.stop_owner(pid) end)
   end
+
+  # The sandbox lends the connection for as long as ExUnit lets the test run. Its own
+  # default is 120 s: a test that ExUnit allows longer (`@tag timeout:`) lost the connection
+  # past it under a loaded full run (an OwnershipError mid-test).
+  defp lease(tags),
+    do: max(Map.get(tags, :timeout) || ExUnit.configuration()[:timeout], 120_000)
 
   @doc """
   A helper that transforms changeset errors into a map of messages.

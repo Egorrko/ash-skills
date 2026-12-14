@@ -37,7 +37,7 @@ installer: `mix igniter.install live_vue` (check `INSTALLER_DEFECTS.md` first).
 
 ## Features
 
-Every optional feature cites the analysis section that requires it; a feature
+Every optional feature cites the analysis file and heading (`product/<file>.md`, <heading>) that requires it; a feature
 nobody cites stays out. "Always" rows are the stack itself.
 
 | Key | Packages | Installer argument | Select when |
@@ -47,7 +47,7 @@ nobody cites stays out. "Always" rows are the stack itself.
 | `usage_rules` | `usage_rules` | | Always. |
 | `live_vue_contract` | `live_vue_contract` (Hex), its npm package from `deps/`, `vue-component-meta` (npm) | manual setup | Always, with `live_vue`: the props and events contract of the quality harness in `STACK_POLICY.md`. |
 | `credo`, `boundary` | `credo`, `boundary` | manual setup | Always: the architecture checks of the quality harness. |
-| `live_vue` | `live_vue` | separate installer, see above | Always, unless §12 Deviations replaces the UI layer. |
+| `live_vue` | `live_vue` | separate installer, see above | Always, unless a Deviation in `product/architecture.md` replaces the UI layer. |
 | `graphql` | `ash_graphql` | | A GraphQL contract stays part of the product. A new LiveVue UI needs none. |
 | `json_api` | `ash_json_api` | | An external or mobile client depends on the contract. |
 | `ash_typescript` | `ash_typescript` | `--framework react` | A typed RPC client outside LiveView is genuinely wanted, which contradicts LiveView owning state. Rejected for form generation: codegen always lands an RPC client and public `typescript_rpc` config; zod schemas reflect attributes only, so action validations diverge; schemas carry no control metadata (a color and a name are both `z.string()`). |
@@ -55,6 +55,7 @@ nobody cites stays out. "Always" rows are the stack itself.
 | `magic_link_auth` | same | `--auth-strategy magic_link` | Same. |
 | `api_key_auth` | `ash_authentication` | `--auth-strategy api_key` | Same. |
 | `oauth` | `ash_authentication`, `ash_authentication_phoenix` | manual setup | Same. Provider credentials are runtime variables; they go in the handoff. |
+| `swoosh` | `swoosh` | `mix igniter.install swoosh`, or the senders `ash_authentication` generates | The product sends mail (a magic link, a confirmation, a notification). The starter has no `Mailer`: phx.new's one was never called. Its adapter and credentials are runtime variables; `config/test.exs` sets `Swoosh.Adapters.Test`. |
 | `oban` | `ash_oban`, `oban_web` | | Durable, scheduled, or retried work. The default for anything that must survive a restart. |
 | `state_machine` | `ash_state_machine` | | Allowed transitions are business rules the product enforces. A status column is not a state machine. |
 | `ash_events` | `ash_events` | | A persisted action log with replay is part of the target architecture. |

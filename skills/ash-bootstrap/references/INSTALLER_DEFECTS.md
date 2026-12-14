@@ -104,7 +104,7 @@ every run passes `--yes`.
 ## phx.new --no-tailwind links a stylesheet that git ignores
 
 Observed 2026-10-12 against phx_new 1.8.14, on the LiveView-only path (UI layer
-replaced in §12 Deviations).
+replaced by a Deviation in `product/architecture.md`).
 
 **Symptom.** The root layout links `/assets/default.css`, a ~2600-line
 stylesheet phx.new writes into `priv/static/assets/`, which the generated

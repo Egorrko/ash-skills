@@ -35,41 +35,41 @@ defmodule AppTemplateWeb.Layouts do
 
   def app(assigns) do
     ~H"""
-    <header class="navbar px-4 sm:px-6 lg:px-8">
-      <div class="flex-1">
-        <a href="/" class="flex-1 flex w-fit items-center gap-2">
-          <img src={static_url(AppTemplateWeb.Endpoint, ~p"/images/logo.svg")} width="36" />
-          <span class="text-sm font-semibold">v{Application.spec(:phoenix, :vsn)}</span>
-        </a>
-      </div>
-      <div class="flex-none">
-        <ul class="flex px-1 space-x-4 items-center">
-          <li>
-            <a href="https://phoenixframework.org/" class="btn btn-ghost">Website</a>
-          </li>
-          <li>
-            <a href="https://github.com/phoenixframework/phoenix" class="btn btn-ghost">GitHub</a>
-          </li>
-          <li>
-            <.theme_toggle />
-          </li>
-          <li>
-            <a href="https://phoenix.hexdocs.pm/overview.html" class="btn btn-primary">
-              Get Started <span aria-hidden="true">&rarr;</span>
-            </a>
-          </li>
-        </ul>
-      </div>
-    </header>
-
-    <main class="px-4 py-20 sm:px-6 lg:px-8">
-      <div class="mx-auto max-w-2xl space-y-4">
-        {render_slot(@inner_block)}
-      </div>
+    <main class="min-h-dvh px-4 py-10 sm:px-6 lg:px-8">
+      {render_slot(@inner_block)}
     </main>
 
     <.flash_group flash={@flash} />
     """
+  end
+
+  @doc """
+  The URL of a built asset for `PhoenixVite.Components.assets` in the root layout.
+
+  Dev: the Vite server's absolute URL; a page opened from another machine by its tailnet
+  address (*.ts.net) takes the dev server's tailnet port (`VITE_TAILNET_PORT`, dev.exs),
+  since localhost there is that machine's own. Release: a relative path, so the page works
+  under any host it is opened by (loopback, localhost, tailnet, public); an absolute URL to
+  another host is a cross-origin module script, and the browser blocks it.
+  """
+  def asset_url(conn, path) do
+    cond do
+      not PhoenixVite.Components.has_vite_watcher?(AppTemplateWeb.Endpoint) ->
+        static_path(conn, path)
+
+      base = tailnet_vite(conn) ->
+        base <> path
+
+      true ->
+        static_url(conn, path)
+    end
+  end
+
+  defp tailnet_vite(conn) do
+    port = Application.get_env(:app_template, :vite_tailnet_port)
+
+    if is_binary(port) and port != "" and String.ends_with?(conn.host, ".ts.net"),
+      do: "https://#{conn.host}:#{port}"
   end
 
   @doc """
@@ -117,43 +117,6 @@ defmodule AppTemplateWeb.Layouts do
         {gettext("Attempting to reconnect")}
         <.icon name="hero-arrow-path" class="ml-1 size-3 motion-safe:animate-spin" />
       </.flash>
-    </div>
-    """
-  end
-
-  @doc """
-  Provides dark vs light theme toggle based on themes defined in app.css.
-
-  See <head> in root.html.heex which applies the theme before page load.
-  """
-  def theme_toggle(assigns) do
-    ~H"""
-    <div class="card relative flex flex-row items-center border-2 border-base-300 bg-base-300 rounded-full">
-      <div class="absolute w-1/3 h-full rounded-full border-1 border-base-200 bg-base-100 brightness-200 left-0 [[data-theme=light]_&]:left-1/3 [[data-theme=dark]_&]:left-2/3 [[data-theme-source=system]_&]:!left-0 transition-[left]" />
-
-      <button
-        class="flex p-2 cursor-pointer w-1/3"
-        phx-click={JS.dispatch("phx:set-theme")}
-        data-phx-theme="system"
-      >
-        <.icon name="hero-computer-desktop-micro" class="size-4 opacity-75 hover:opacity-100" />
-      </button>
-
-      <button
-        class="flex p-2 cursor-pointer w-1/3"
-        phx-click={JS.dispatch("phx:set-theme")}
-        data-phx-theme="light"
-      >
-        <.icon name="hero-sun-micro" class="size-4 opacity-75 hover:opacity-100" />
-      </button>
-
-      <button
-        class="flex p-2 cursor-pointer w-1/3"
-        phx-click={JS.dispatch("phx:set-theme")}
-        data-phx-theme="dark"
-      >
-        <.icon name="hero-moon-micro" class="size-4 opacity-75 hover:opacity-100" />
-      </button>
     </div>
     """
   end
