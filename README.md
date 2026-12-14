@@ -1,32 +1,101 @@
 # ash-skills
 
-Claude Code skills that take a product, from an idea or from an existing app, to a
-Phoenix + Ash + LiveVue repository built for an owner who reads tests and behavior
-rather than code, then implement it slice by slice.
+**A stack where agents write less code, and their mistakes turn the gate red.**
 
-```
-/replatform-to-ash  (from a source repo root)  ─┐
-                                                 ├─→ product/ ─→ /ash-bootstrap ─→ target repo ─→ /next-slice, per slice
-/new-ash-project    (from an empty workspace)  ─┘
+This is how I build products with coding agents: skills that take an idea, or an existing
+app, to a Phoenix + Ash + LiveVue project, then grow it one slice at a time. I read the
+analysis, the tests and the screens; the agent writes the code, and a single gate,
+`mix precommit`, tells both of us when it got something wrong. Works with Claude Code,
+Codex and any agent that reads `SKILL.md` skills.
+
+![ash-skills: from an idea to a release, one app instead of a zoo, agent mistakes turn the gate red](docs/readme-hero.png)
+
+## Why Elixir for agents
+
+- **One runtime.** Background jobs (Oban), cron, realtime (PubSub, LiveView) and the web
+  app live in one process tree. No Redis, no separate API, no queue workers, no websocket
+  server: fewer places for an agent to wire things together wrongly.
+- **Ash is declarative.** A resource is the specification: attributes, actions,
+  authorization and notifications are data, not code spread across layers.
+- **Mistakes surface early.** Compile-time contracts between the server and the Vue
+  screens, domain boundaries and project Credo checks turn a class of mistakes red before
+  a test runs.
+- **Less code per feature.** This is the whole server side of a feature: the table and its
+  migration, the actions, who may do what, and a realtime event for the owner's screens.
+
+```elixir
+defmodule MyApp.Board.Task do
+  use Ash.Resource,
+    domain: MyApp.Board,
+    data_layer: AshPostgres.DataLayer,
+    authorizers: [Ash.Policy.Authorizer],
+    notifiers: [Ash.Notifier.PubSub]
+
+  postgres do
+    table "tasks"
+    repo MyApp.Repo
+  end
+
+  attributes do
+    uuid_primary_key :id
+    attribute :title, :string, allow_nil?: false, public?: true
+    attribute :done, :boolean, default: false, public?: true
+    timestamps()
+  end
+
+  relationships do
+    belongs_to :owner, MyApp.Accounts.User, allow_nil?: false
+  end
+
+  actions do
+    defaults [:read, :destroy]
+
+    create :create do
+      accept [:title]
+      change relate_actor(:owner)
+    end
+
+    update :complete do
+      change set_attribute(:done, true)
+    end
+  end
+
+  policies do
+    policy action_type(:create) do
+      authorize_if actor_present()
+    end
+
+    policy action_type([:read, :update, :destroy]) do
+      authorize_if relates_to_actor_via(:owner)
+    end
+  end
+
+  pub_sub do
+    module MyAppWeb.Endpoint
+    prefix "tasks"
+    publish_all :create, [:owner_id]
+    publish_all :update, [:owner_id]
+  end
+end
 ```
 
-- `/replatform-to-ash` reads an existing app, backend or frontend-only (Supabase, Firebase,
-  a third-party API). It first checks the move is feasible (volume, an equivalence oracle,
-  libraries with no Elixir counterpart, upstream, maintainers) and proposes a pilot slice
-  when it is doubtful. Then it screenshots every screen and writes the analysis: domain
-  model, rules with `file:line` evidence, the target architecture, the features to build.
-- `/new-ash-project` designs a new product with you through an interview and writes the
-  same analysis.
-- `/ash-bootstrap` creates the target with the latest generators, installs the stack and
-  its quality harness, verifies it to a running release, and writes a handoff.
-- `/next-slice`, installed into the target, implements one user-visible slice at a time:
-  Ash resources to Vue screens, verified by the gate and by screenshots, committed. A
-  request outside the analysis becomes a feature in its registry first.
+`mix ash.codegen` writes the migration from it. In a typical stack the same feature is a
+model, a migration, a route, a controller, a service, an authorization check and a
+websocket event, in separate files that have to agree.
+
+What it costs, honestly:
+
+- **Models know Ash less well than Rails or Next.js.** They invent functions that don't
+  exist. The starter carries the Ash, Phoenix and LiveVue usage rules as skills, a hook
+  names the one to load when an edit touches a resource or a Vue file, and the compiler rejects what
+  is still made up.
+- **You still want to read Elixir** well enough to follow a stack trace when production
+  breaks. The gate replaces reading every diff, not understanding the system.
+- **The gate takes about two minutes.** That is the price of not reviewing every line.
 
 ## Quick start
 
-Paste this to your coding agent (Claude Code, Codex, OpenCode, Gemini CLI, Cursor, any
-agent that reads `SKILL.md` skills), on Linux:
+Paste this to your coding agent, on Linux:
 
 ```text
 Install ash-skills: follow https://github.com/Egorrko/ash-skills/blob/main/INSTALL.md
@@ -41,7 +110,8 @@ curl -fsSL https://raw.githubusercontent.com/Egorrko/ash-skills/main/install.sh 
 It clones the skills to `~/.local/share/ash-skills` and links them into `~/.agents/skills`
 and `~/.claude/skills`, installs mise with Erlang, Elixir and Node (precompiled, seconds),
 starts PostgreSQL in Docker when none answers on 5432, and compiles the dependencies once
-(about four minutes; after that a new project takes about ten seconds).
+(about four minutes; after that a new project takes about ten seconds). It needs git and
+a C compiler. macOS is not supported yet.
 
 Then start a new agent session in an empty workspace and ask for `new-ash-project`
 (Claude Code: `/new-ash-project myapp`):
@@ -50,34 +120,55 @@ Then start a new agent session in an empty workspace and ask for `new-ash-projec
 mkdir -p ~/work/myapp && cd ~/work/myapp
 ```
 
-The interview ends with the analysis in `product/`; `ash-bootstrap` builds and verifies the
-project from it; a new session in the project runs `next-slice`. Moving an existing app
-instead: see [Run](#run). macOS is not supported yet.
+## The gate
+
+`mix precommit` runs 18 checks; the project is green from its first commit, and every
+slice has to keep it green.
+
+- **Contract**: [`live_vue_contract`](https://github.com/Egorrko/live_vue_contract)
+  checks `<.vue>` tags against `defineProps<T>()` and `pushEvent`/`handle_event`
+  against `useLiveEvents<T>()`, at compile time and in tests, with a coverage report.
+- **Architecture**: `boundary` between Ash domains, each with an explicit export list;
+  Credo project checks: `Repo` and `authorize?: false` only in listed files, each with
+  its reason, 600 lines per file, comments that explain in their own words instead of
+  pointing at "slice 14".
+- **Typed client**: strict TypeScript, `vue-tsc` and vitest.
+- **Client lint**: oxlint (plain and type-aware), ESLint for Vue templates and
+  accessibility, Stylelint, knip, dependency-cruiser.
+- **Security**: sobelow, `mix hex.audit`, `mix deps.audit`, a CSP with nonces.
+- **Eyes**: Playwright and `bin/shot.mjs` screenshot any page as any user through a
+  dev-only login route; a replatform compares each screen with the source's.
+- **Instructions**: `CLAUDE.md` (and `AGENTS.md`) with the product glossary, written
+  from the analysis.
+
+## How it flows
+
+```
+replatform-to-ash  (from a source repo root)  ─┐
+                                                ├─→ product/ ─→ ash-bootstrap ─→ project ─→ next-slice, per slice
+new-ash-project    (from an empty workspace)  ─┘
+```
+
+- `replatform-to-ash` reads an existing app, backend or frontend-only (Supabase, Firebase,
+  a third-party API). It first checks the move is feasible (volume, an equivalence oracle,
+  libraries with no Elixir counterpart, upstream, maintainers) and proposes a pilot slice
+  when it is doubtful. Then it screenshots every screen and writes the analysis: domain
+  model, rules with `file:line` evidence, the target architecture, the features to build.
+- `new-ash-project` designs a new product with you through an interview and writes the
+  same analysis.
+- `ash-bootstrap` creates the project from a verified starter, fills its instructions
+  from the analysis, verifies it to a running release, and writes a handoff.
+- `next-slice`, installed into the project, implements one user-visible slice at a time:
+  Ash resources to Vue screens, verified by the gate and by screenshots, committed. A
+  request outside the analysis becomes a feature in its registry first.
 
 ## The stack
 
 Elixir, Phoenix, Ash with AshPostgres, LiveView hosting LiveVue: every screen is a Vue
 component, shadcn-vue on Tailwind. Optional Ash extensions are selected only when the
 analysis names a behavior that needs them. The image is built and proved in CI and runs
-on Swarm (the default), the organisation's Kubernetes, or natively. Full policy: [`STACK_POLICY.md`](skills/ash-bootstrap/references/STACK_POLICY.md).
-
-The quality harness is what lets you not read the code: every class of agent mistake
-turns one gate, `mix precommit`, red.
-
-- **Contract**: [`live_vue_contract`](https://github.com/Egorrko/live_vue_contract)
-  checks `<.vue>` tags against `defineProps<T>()` and `pushEvent`/`handle_event`
-  against `useLiveEvents<T>()`, at compile time and in tests, with a coverage report.
-- **Typed client**: strict TypeScript, `vue-tsc` and vitest in the gate.
-- **Client lint**: oxlint (plain and type-aware), ESLint for Vue templates and
-  accessibility, Stylelint, knip, dependency-cruiser.
-- **Architecture checks**: Credo with project checks (`Repo` and `authorize?: false`
-  only in listed files, every domain declares its boundary with an explicit export list,
-  600 lines per file) and `boundary` between Ash domains.
-- **Security**: sobelow, `mix hex.audit` and `mix deps.audit` in the gate.
-- **Eyes**: Playwright and `bin/shot.mjs` screenshot any page as any user through a
-  dev-only login route; a replatform compares each screen with the source's.
-- **Instructions**: a hand-written `CLAUDE.md` with the product glossary, and a hook that
-  names the skill to load when an edit touches an Ash resource or a Vue file.
+on Swarm (the default), Kubernetes, or natively. Full policy:
+[`STACK_POLICY.md`](skills/ash-bootstrap/references/STACK_POLICY.md).
 
 ## Install
 

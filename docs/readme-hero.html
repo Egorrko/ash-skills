@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>ash-skills — README hero</title>
+<style>
+:root{--bg:#0c0e13;--card:#151821;--line:#262b37;--text:#e6e8ee;--mute:#9aa1b2;--red:#f87171;--redbg:rgba(248,113,113,.10);--redline:rgba(248,113,113,.28);--green:#86efac;--greenbg:rgba(74,222,128,.10);--greenline:rgba(74,222,128,.28);--violet:#c4b5fd}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1560px;background:radial-gradient(1200px 420px at 85% -80px,rgba(139,92,246,.22),transparent 70%),radial-gradient(900px 380px at 0% -120px,rgba(59,130,246,.16),transparent 70%),var(--bg);color:var(--text);font:16px/1.45 Inter,"SF Pro Text","Segoe UI",system-ui,sans-serif;padding:52px 48px 36px}
+code,.mono{font-family:"JetBrains Mono","SF Mono",ui-monospace,Menlo,monospace}
+header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:46px}
+h1{font-size:64px;line-height:1;font-weight:750;letter-spacing:-.02em;background:linear-gradient(90deg,#8fb4ff,#c08cff 60%,#f0abfc);-webkit-background-clip:text;color:transparent;padding-bottom:6px}
+.tag{font-size:23px;color:#c9cdd8;margin-top:12px;max-width:860px}
+.metric{text-align:right}
+.metric .big{font-size:44px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.metric .big .a{color:var(--mute)} .metric .big .arrow{color:#e6e8ee;margin:0 10px} .metric .big .b{color:var(--green)}
+.metric .cap{color:var(--mute);font-size:15px;margin-top:4px}
+section{margin-top:44px}
+h2{font-size:28px;font-weight:700;letter-spacing:-.01em}
+.sub{color:var(--mute);font-size:17px;margin:4px 0 20px}
+.flow{display:grid;grid-template-columns:1fr 34px 1fr 34px 1fr 34px 1fr 34px 1fr;align-items:stretch}
+.step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 16px 14px}
+.step .k{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--violet);font-weight:600}
+.step .t{font-size:18px;font-weight:650;margin:6px 0 8px}
+.step .t code{font-size:16px;background:#1f2330;border:1px solid var(--line);padding:1px 7px;border-radius:6px}
+.step ul{list-style:none;color:var(--mute);font-size:14px}
+.step li{padding:2px 0} .step li code{color:#cbd2e1;font-size:13px}
+.arr{display:flex;align-items:center;justify-content:center;color:#5b6274;font-size:26px}
+.two{display:grid;grid-template-columns:1fr 60px 1fr;align-items:stretch}
+.lbl{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.08em;padding:4px 10px;border-radius:999px;margin-bottom:12px}
+.lbl.r{color:var(--red);background:var(--redbg);border:1px solid var(--redline)}
+.lbl.g{color:var(--green);background:var(--greenbg);border:1px solid var(--greenline)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;height:calc(100% - 40px);display:flex;flex-direction:column}
+.panel .chips{margin-top:auto;padding-top:14px}
+.zoo .box{min-height:78px}
+.zoo{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.box{border:1px solid var(--line);background:#1a1e28;border-radius:9px;padding:10px 12px;font-size:15px}
+.box small{display:block;color:var(--mute);font-size:12.5px}
+.zoo .box{border-color:var(--redline)}
+.beam{border:1.5px solid var(--greenline);border-radius:12px;padding:14px;background:rgba(74,222,128,.04)}
+.beam .head{font-weight:650;font-size:16px;margin-bottom:10px} .beam .head span{color:var(--mute);font-weight:400;font-size:14px}
+.beam .inner{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.beam .box{border-color:#2d3a33}
+.beam .vue{grid-column:1 / span 2;border-style:dashed;border-color:#3a4256}
+.pg{margin-top:10px;display:flex;gap:10px} .pg .box{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{font-size:14.5px;padding:6px 12px;border-radius:8px}
+.chip.r{color:#fecaca;background:var(--redbg);border:1px solid var(--redline)}
+.chip.g{color:#d9f99d;color:#bbf7d0;background:var(--greenbg);border:1px solid var(--greenline)}
+.gate{display:grid;grid-template-columns:1fr 1fr;gap:12px 28px}
+.row{display:grid;grid-template-columns:1fr 26px 260px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.row .m{font-size:15px} .row .m code{font-size:13.5px;color:#fecaca}
+.row .x{color:#5b6274;text-align:center}
+.row .c{font-size:14px;color:var(--red);font-weight:600;text-align:right} .row .c small{display:block;color:var(--mute);font-weight:400;font-size:12.5px}
+.term{margin-top:16px;background:#0a0c10;border:1px solid var(--line);border-radius:10px;padding:14px 18px;font-size:14px;color:#b8bfcc}
+.term .p{color:#8fb4ff} .term .bad{color:var(--red)} .term .ok{color:var(--green)}
+footer{display:flex;justify-content:space-between;color:var(--mute);font-size:15px;margin-top:40px}
+</style></head><body>
+<script type="application/json" id="data">{"metric":"new project in 10 s after a one-time ~4 min setup","gate_checks":18,"flow":["idea or existing app","analysis skill","product/","ash-bootstrap","next-slice x N"]}</script>
+<header>
+  <div><h1>ash-skills</h1>
+  <div class="tag">A stack where agents write less code, and their mistakes turn the gate red. Skills for Claude Code, Codex and other agents: Elixir, Phoenix, Ash, LiveVue.</div></div>
+  <div class="metric"><div class="big"><span class="a">1 command</span><span class="arrow">→</span><span class="b">new project in 10 s</span></div>
+  <div class="cap">Linux, after a one-time ~4 min setup · gate of 18 checks, green from the first commit</div></div>
+</header>
+
+<section>
+  <h2>From an idea to a release</h2>
+  <div class="sub">Each skill leaves an artifact the next one starts from. You read the analysis and the behavior, the agent writes the code.</div>
+  <div class="flow">
+    <div class="step"><div class="k">Start</div><div class="t">Idea or an existing app</div><ul><li>a few sentences, or</li><li>a repo on any stack</li></ul></div>
+    <div class="arr">→</div>
+    <div class="step"><div class="k">Interview / analysis</div><div class="t"><code>new-ash-project</code></div><ul><li>or <code>replatform-to-ash</code></li><li>questions one at a time</li><li>rules with <code>file:line</code> evidence</li></ul></div>
+    <div class="arr">→</div>
+    <div class="step"><div class="k">Artifact</div><div class="t"><code>product/</code></div><ul><li>domain, scenarios, access</li><li>architecture, open questions</li><li>features registry</li></ul></div>
+    <div class="arr">→</div>
+    <div class="step"><div class="k">Project</div><div class="t"><code>ash-bootstrap</code></div><ul><li>verified starter, gate green</li><li>release boots, <code>/health</code> ok</li><li>handoff for the next session</li></ul></div>
+    <div class="arr">→</div>
+    <div class="step"><div class="k">Product</div><div class="t"><code>next-slice</code> × N</div><ul><li>one screen per slice</li><li>tests, screenshots, commit</li><li>new requests → registry first</li></ul></div>
+  </div>
+</section>
+
+<section>
+  <h2>One app instead of a zoo</h2>
+  <div class="sub">Fewer moving parts means less glue code for an agent to get wrong.</div>
+  <div class="two">
+    <div><span class="lbl r">A COMMON AGENT-BUILT STACK</span>
+      <div class="panel">
+        <div class="zoo">
+          <div class="box">Frontend app<small>own routing and state</small></div>
+          <div class="box">API server<small>REST handlers, DTOs</small></div>
+          <div class="box">Auth checks<small>repeated per endpoint</small></div>
+          <div class="box">Redis<small>cache, sessions</small></div>
+          <div class="box">Queue + workers<small>separate process</small></div>
+          <div class="box">Websocket server<small>live updates</small></div>
+          <div class="box">Cron<small>another runtime</small></div>
+          <div class="box">ORM models<small>+ migrations</small></div>
+          <div class="box">PostgreSQL<small>the one shared piece</small></div>
+        </div>
+        <div class="chips"><span class="chip r">the same entity in 4 layers</span><span class="chip r">contracts checked at runtime, if at all</span><span class="chip r">5+ things to deploy</span></div>
+      </div></div>
+    <div class="arr">→</div>
+    <div><span class="lbl g">THIS STACK</span>
+      <div class="panel">
+        <div class="beam"><div class="head">One Phoenix app on the BEAM <span>· one deploy</span></div>
+          <div class="inner">
+            <div class="box">Ash resources<small>data, actions, policies: one declaration</small></div>
+            <div class="box">Oban<small>jobs and cron, in-process</small></div>
+            <div class="box">PubSub + LiveView<small>realtime without a separate server</small></div>
+            <div class="box">Boundary<small>domains can't reach into each other</small></div>
+            <div class="box vue">Vue + TypeScript screens via LiveVue<small>shadcn-vue, Tailwind · screens only: no own API, no client state store · props checked against the server at compile time</small></div>
+          </div></div>
+        <div class="pg"><div class="box">PostgreSQL</div></div>
+        <div class="chips"><span class="chip g">an entity is declared once</span><span class="chip g">a feature ≈ one resource + one screen</span><span class="chip g">app + database</span></div>
+      </div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Agent mistakes turn the gate red</h2>
+  <div class="sub"><code>mix precommit</code> runs 18 checks. Each class of mistake an agent tends to make has a check that names the file and the line.</div>
+  <div class="gate">
+    <div class="row"><div class="m">An Ash function that doesn't exist</div><div class="x">→</div><div class="c">compile, warnings as errors<small>Ash is rare in training data</small></div></div>
+    <div class="row"><div class="m">A Vue prop renamed, the LiveView still sends the old one</div><div class="x">→</div><div class="c">live_vue_contract<small>compile time and tests</small></div></div>
+    <div class="row"><div class="m"><code>authorize?: false</code> to make a test pass</div><div class="x">→</div><div class="c">Credo AuthorizeFalse<small>allowed only from a reasoned list</small></div></div>
+    <div class="row"><div class="m">One domain reaches into another's internals</div><div class="x">→</div><div class="c">Boundary<small>explicit exports per domain</small></div></div>
+    <div class="row"><div class="m">A file grows to 900 lines</div><div class="x">→</div><div class="c">FileLength 600<small>exclusions need a reason</small></div></div>
+    <div class="row"><div class="m">A dead export, an import cycle, a type hole</div><div class="x">→</div><div class="c">knip · dependency-cruiser · vue-tsc</div></div>
+  </div>
+  <div class="term mono"><span class="p">$</span> mix precommit<br>
+  <span class="ok">✓</span> compile · boundary · contract · hex.audit · deps.audit · format · sobelow · vue-tsc · oxlint · eslint · stylelint · knip · depcruise · vitest · test<br>
+  <span class="bad">✗ credo</span>  lib/my_app_web/live/task_live.ex:42  authorize?: false outside the allow-list. Add a policy, or list the file with a reason.</div>
+</section>
+
+<footer><span>github.com/egorrko/ash-skills</span><span>MIT</span></footer>
+</body></html>

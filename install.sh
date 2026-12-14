@@ -22,8 +22,10 @@ die() { printf '\n\033[31m✗ %s\033[0m\n' "$*" >&2; exit 1; }
 
 [[ $(uname -s) == Linux ]] || die "Linux only for now: bin/new-app uses GNU tools (ss, sed -i, cp --reflink). macOS is not supported yet."
 
-say "1/6 git"
+say "1/6 git and a C compiler"
 command -v git >/dev/null || die "git is missing: install it with your package manager and rerun."
+# picosat_elixir (Ash policies' SAT solver) is a NIF built from C source
+command -v cc >/dev/null || die "no C compiler (cc), needed for one native dependency: sudo apt install build-essential (Debian/Ubuntu), sudo dnf install gcc make (Fedora), sudo pacman -S base-devel (Arch), then rerun."
 echo "ok"
 
 say "2/6 skills"

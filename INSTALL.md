@@ -16,7 +16,7 @@ to bottom and report the result in the user's language.
    limits command time, and wait for it to end.
 4. On a failure, the last line starting with `✗` says what is missing. Fix what needs
    no root (rerun after it), and give the user the exact command for what does, such as
-   `sudo apt install git libatomic1` or installing Docker or PostgreSQL. Rerunning is safe.
+   `sudo apt install git build-essential libatomic1` or installing Docker or PostgreSQL. Rerunning is safe.
 5. If your agent reads skills from a directory other than `~/.agents/skills` and
    `~/.claude/skills`, link each directory under `~/.local/share/ash-skills/skills/` there.
 6. Tell the user: skills load when a session starts, so start a new session in an empty
