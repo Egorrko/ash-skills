@@ -70,7 +70,7 @@ defmodule AppTemplate.MixProject do
   defp deps do
     [
       {:live_vue, "~> 1.0"},
-      {:live_vue_contract, "~> 0.5"},
+      {:live_vue_contract, "~> 0.5.6"},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:sobelow, "~> 0.19", only: [:dev, :test], runtime: false},
       {:mix_audit, "~> 2.1", only: [:dev, :test], runtime: false},
