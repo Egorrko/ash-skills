@@ -1,94 +1,34 @@
 defmodule AppTemplateWeb.VueDemoLive do
+  @moduledoc "The pattern of a screen: what it shows is `data`, what a person does is `act`."
   use AppTemplateWeb, :live_view
+  use AshLiveVue
+
+  alias AppTemplateWeb.VueDemo
+  alias AppTemplateWeb.VueDemo.Todo
+
+  data :todos, &todos/1, on: [Todo]
+
+  # once: true too, when the resource is in the database and the screen has a current_user
+  act :add_todo, Todo, :create
+  act :complete_todo, Todo, :complete, instant: true
+  act :delete_todo, Todo, :destroy, instant: true
+
+  @impl true
+  def mount(_params, _session, socket), do: {:ok, AshLiveVue.load(socket)}
 
   @impl true
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash}>
-      <.vue
-        todos={@todos}
-        form={@form}
-        v-component="VueDemo"
-      />
+      <.vue todos={@todos} v-component="VueDemo" />
     </Layouts.app>
     """
   end
 
-  @impl true
-  def mount(_params, _session, socket) do
-    socket =
-      socket
-      |> assign(:todos, [
-        %{id: 1, text: "Learn LiveVue basics", completed: true},
-        %{id: 2, text: "Build an interactive component", completed: false},
-        %{id: 3, text: "Deploy to production", completed: false}
-      ])
-      |> assign(:next_id, 4)
-      |> assign(:form, add_todo_form(%{text: ""}))
-
-    {:ok, socket}
-  end
-
-  @impl true
-  def handle_event("validate_todo", %{"todo" => params}, socket) do
-    {:noreply, assign(socket, :form, add_todo_form(params))}
-  end
-
-  @impl true
-  def handle_event("add_todo", %{"todo" => params}, socket) do
-    changeset = add_todo_changeset(params, socket.assigns.next_id)
-
-    case Ecto.Changeset.apply_action(changeset, :insert) do
-      {:ok, new_todo} ->
-        socket =
-          socket
-          |> assign(:todos, socket.assigns.todos ++ [new_todo])
-          |> assign(:next_id, socket.assigns.next_id + 1)
-          |> assign(:form, add_todo_form(%{text: ""}))
-
-        {:noreply, socket}
-
-      {:error, changeset} ->
-        {:noreply, assign(socket, :form, to_form(changeset, as: :todo))}
+  defp todos(assigns) do
+    with {:ok, todos} <-
+           VueDemo.list_todos(actor: assigns[:current_user], query: [sort: [inserted_at: :asc]]) do
+      {:ok, Enum.map(todos, &%{id: &1.id, text: &1.text, completed: &1.completed})}
     end
-  end
-
-  @impl true
-  def handle_event("toggle_todo", %{"id" => id}, socket) do
-    todos =
-      Enum.map(socket.assigns.todos, fn todo ->
-        if todo.id == id, do: %{todo | completed: !todo.completed}, else: todo
-      end)
-
-    {:noreply, assign(socket, :todos, todos)}
-  end
-
-  @impl true
-  def handle_event("delete_todo", %{"id" => id}, socket) do
-    todos = Enum.reject(socket.assigns.todos, fn todo -> todo.id == id end)
-    {:noreply, assign(socket, :todos, todos)}
-  end
-
-  @impl true
-  def handle_event("clear_completed", _params, socket) do
-    todos = Enum.reject(socket.assigns.todos, fn todo -> todo.completed end)
-    {:noreply, assign(socket, :todos, todos)}
-  end
-
-  defp add_todo_changeset(params, id \\ nil) do
-    data = %{text: "", id: id, completed: false}
-    types = %{text: :string}
-
-    {data, types}
-    |> Ecto.Changeset.cast(params, Map.keys(types))
-    |> Ecto.Changeset.validate_required([:text])
-    |> Ecto.Changeset.validate_length(:text, min: 8, max: 50)
-  end
-
-  defp add_todo_form(params) do
-    params
-    |> add_todo_changeset()
-    |> Map.put(:action, :validate)
-    |> to_form(as: :todo)
   end
 end

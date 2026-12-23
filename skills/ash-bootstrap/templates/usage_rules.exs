@@ -12,7 +12,7 @@ defp usage_rules do
         "ash-framework": [
           description:
             "Use this skill working with Ash Framework or any of its extensions. Always consult this when making any domain, resource, action, policy or migration change.",
-          usage_rules: [:ash, ~r/^ash_/]
+          usage_rules: [:ash, ~r/^ash_(?!live_vue)/]
         ],
         "phoenix-framework": [
           description:
@@ -21,8 +21,8 @@ defp usage_rules do
         ],
         "live-vue": [
           description:
-            "Use this skill when working with LiveVue: Vue components rendered from LiveView, v-component, props, events, useLiveForm, uploads, LiveVue tests.",
-          usage_rules: [:live_vue, ~r/^live_vue/]
+            "Use this skill when working with a screen: a LiveView with use AshLiveVue (data, act, state, run, upload), its Vue component, useScreen, props, forms, uploads, screen tests.",
+          usage_rules: [:ash_live_vue, :live_vue, ~r/^live_vue/]
         ]
       ]
     ]

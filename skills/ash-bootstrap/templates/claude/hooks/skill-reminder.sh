@@ -15,7 +15,7 @@ matches() {
 case "$path" in
   */assets/*.vue) skill="live-vue" ;;
   */assets/*.ts) matches 'from "(vue|live_vue)' || exit 0; skill="live-vue" ;;
-  */lib/*_web/*) skill="phoenix-framework" ;;
+  */lib/*_web/*) if matches '^[[:space:]]*use AshLiveVue\b'; then skill="live-vue"; else skill="phoenix-framework"; fi ;;
   */lib/*.ex | */lib/*.exs) matches '^[[:space:]]*use Ash\.(Resource|Domain)\b' || exit 0; skill="ash-framework" ;;
   *) exit 0 ;;
 esac

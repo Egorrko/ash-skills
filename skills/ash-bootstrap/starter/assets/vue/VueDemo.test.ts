@@ -5,10 +5,9 @@ import { describe, expect, it, vi } from "vitest"
 import VueDemo from "./VueDemo.vue"
 
 const todos = [
-  { id: 1, text: "Learn LiveVue basics", completed: true },
-  { id: 2, text: "Build an interactive component", completed: false },
+  { id: "1", text: "Learn LiveVue basics", completed: true },
+  { id: "2", text: "Build an interactive component", completed: false },
 ]
-const form = { name: "todo", values: { text: "" }, errors: {}, valid: true }
 
 // The todo rows: the list items with a checkbox (the features note is a list too)
 const rows = (wrapper: ReturnType<typeof mount>) =>
@@ -16,12 +15,13 @@ const rows = (wrapper: ReturnType<typeof mount>) =>
 
 function mountDemo() {
   const live = {
-    pushEvent: vi.fn(),
+    // never answered: what the page shows meanwhile is its own
+    pushEvent: vi.fn(() => new Promise(() => {})),
     handleEvent: vi.fn(() => () => {}),
     removeHandleEvent: vi.fn(),
   }
   // "_live_vue" is LiveVue's inject key for the hook (live_vue/assets/use.ts)
-  const wrapper = mount(VueDemo, { props: { todos, form }, global: { provide: { _live_vue: live } } })
+  const wrapper = mount(VueDemo, { props: { todos }, global: { provide: { _live_vue: live } } })
   return { wrapper, live }
 }
 
@@ -42,9 +42,20 @@ describe("VueDemo", () => {
     expect(live.pushEvent.mock.calls).toEqual([])
   })
 
-  it("sends toggle_todo with the todo's id", async () => {
+  it("completes a todo at once and calls the act with its id", async () => {
     const { wrapper, live } = mountDemo()
     await wrapper.find('input[type="checkbox"]').trigger("change")
-    expect(live.pushEvent).toHaveBeenCalledWith("toggle_todo", { id: 1 })
+    expect(live.pushEvent).toHaveBeenCalledWith(
+      "ash",
+      expect.objectContaining({ act: "complete_todo", input: { id: "1", completed: false } }),
+    )
+    // before the answer: `instant`
+    expect(wrapper.find<HTMLInputElement>('input[type="checkbox"]').element.checked).toBe(false)
+  })
+
+  it("does not send a todo that the action would refuse", async () => {
+    const { wrapper } = mountDemo()
+    await wrapper.find('input[type="text"]').setValue("x".repeat(51))
+    expect(wrapper.find('button[type="submit"]').attributes("disabled")).toBeDefined()
   })
 })

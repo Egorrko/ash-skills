@@ -19,10 +19,13 @@ end of a change and fix everything red in it. While working, run only what the c
 touches: `mix test <files>`, `npx vitest run <file>`, `npm run lint:all`. A green branch
 is merged into the main branch; after the merge `mix precommit` runs again on the result.
 
-- `live_vue_contract` checks props (`defineProps<T>()`) and events (`useLiveEvents<T>()`)
-  between LiveView and Vue: a compile error or a failing test names the component and the
-  key. Fix the side that is wrong; `assets/vue/contract.json` is generated and committed.
-  Every `pushEvent` goes through `useLiveEvents`.
+- A screen is `use AshLiveVue`: `data` for what it shows, `act` for what a person does, an Ash
+  action behind each; Vue calls them with `useScreen`. A `handle_event` is only for what is not
+  a record, and its `pushEvent` goes through `useLiveEvents`. `mix compile` names a wrong
+  declaration with its line and the fix. `assets/lib/screens/` is generated and committed.
+- `live_vue_contract` checks props (`defineProps<T>()`), events and the answers of acts between
+  LiveView and Vue: a compile error or a failing test names the component and the key. Fix the
+  side that is wrong; `assets/vue/contract*.json` is generated and committed.
 - Product code reaches the database through Ash actions; `Repo` is called only in the
   files `.credo.exs` lists with a reason. An Ash call goes with the actor, so the policies
   decide; `authorize?: false` appears only in the files `.credo.exs` lists with a reason.

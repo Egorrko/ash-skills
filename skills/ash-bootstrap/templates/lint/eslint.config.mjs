@@ -28,7 +28,7 @@ const typeRules = {
 }
 
 export default [
-  { ignores: ["assets/vendor/**", "assets/node_modules/**", "assets/components/ui/**", "deps/**", "_build/**", "node_modules/**", "priv/**"] },
+  { ignores: ["assets/vendor/**", "assets/lib/screens/**", "assets/node_modules/**", "assets/components/ui/**", "deps/**", "_build/**", "node_modules/**", "priv/**"] },
   {
     files: ["assets/**/*.vue"],
     plugins: { vue, "vuejs-accessibility": a11y },

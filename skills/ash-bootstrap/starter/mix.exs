@@ -10,7 +10,10 @@ defmodule AppTemplate.MixProject do
       start_permanent: Mix.env() == :prod,
       aliases: aliases(),
       deps: deps(),
-      compilers: [:boundary, :live_vue_contract, :phoenix_live_view] ++ Mix.compilers(),
+      compilers:
+        [:boundary, :live_vue_contract, :phoenix_live_view] ++ Mix.compilers() ++ [:ash_live_vue],
+      # the typed clients of the screens, written by mix compile and committed
+      ash_live_vue: [out: "assets/lib/screens"],
       listeners: [Phoenix.CodeReloader],
       consolidate_protocols: Mix.env() != :dev,
       usage_rules: usage_rules()
@@ -41,7 +44,7 @@ defmodule AppTemplate.MixProject do
           "ash-framework": [
             description:
               "Use this skill working with Ash Framework or any of its extensions. Always consult this when making any domain, resource, action, policy or migration change.",
-            usage_rules: [:ash, ~r/^ash_/]
+            usage_rules: [:ash, ~r/^ash_(?!live_vue)/]
           ],
           "phoenix-framework": [
             description:
@@ -50,8 +53,8 @@ defmodule AppTemplate.MixProject do
           ],
           "live-vue": [
             description:
-              "Use this skill when working with LiveVue: Vue components rendered from LiveView, v-component, props, events, useLiveForm, uploads, LiveVue tests.",
-            usage_rules: [:live_vue, ~r/^live_vue/]
+              "Use this skill when working with a screen: a LiveView with use AshLiveVue (data, act, state, run, upload), its Vue component, useScreen, props, forms, uploads, screen tests.",
+            usage_rules: [:ash_live_vue, :live_vue, ~r/^live_vue/]
           ]
         ]
       ]
@@ -70,7 +73,12 @@ defmodule AppTemplate.MixProject do
   defp deps do
     [
       {:live_vue, "~> 1.0"},
-      {:live_vue_contract, "~> 0.5.6"},
+      # a commit, not a release: 0.5.6 of Hex cannot check the answers of the acts yet
+      {:live_vue_contract,
+       github: "Egorrko/live_vue_contract", ref: "a29f636108195b0b24685ea6325bde46ea55cf5d"},
+      # screens on Ash actions, no handle_event; an early version, so an exact commit
+      {:ash_live_vue,
+       github: "Egorrko/ash_live_vue", ref: "2bb6cecaed258d6252fe34bff4efd7ab7c69bccc"},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:sobelow, "~> 0.19", only: [:dev, :test], runtime: false},
       {:mix_audit, "~> 2.1", only: [:dev, :test], runtime: false},

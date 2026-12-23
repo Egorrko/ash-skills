@@ -26,7 +26,7 @@ The source product at `<SOURCE_PATH>` is the authority on existing behavior. Rea
 
 The work runs in its own copy (a rift copy, or `git worktree`) on its own branch named after the feature id, with its own ports and databases, so several features run at once. A rift copy gets both from `.rift.toml`: `PORT`, `VITE_PORT` and `DATABASE_SUFFIX` in its `.env`, its dev database cloned by `bin/rift-db create`. A `git worktree` gets free ports in `.env` by hand (`ss -ltn` shows the taken ones) and runs `bin/rift-db create` once. Features that touch the same resource or screen go one after another.
 
-A green branch (`mix precommit`) is merged into the main branch without waiting; `bin/arch-touch <branch>` names what in it is the owner's decision, and the report lists each hit. Generated files are regenerated after the merge rather than hand-merged: `mix compile` rewrites `assets/vue/contract.json`; for `priv/resource_snapshots` and migrations, keep the main branch's files, drop the branch's own generated ones and run `mix ash.codegen <name>` again. Then `mix precommit` runs again on the result, and after the push `gh run list -L 3`: a red workflow is part of this work.
+A green branch (`mix precommit`) is merged into the main branch without waiting; `bin/arch-touch <branch>` names what in it is the owner's decision, and the report lists each hit. Generated files are regenerated after the merge rather than hand-merged: `mix compile` rewrites `assets/vue/contract*.json` and `assets/lib/screens`; for `priv/resource_snapshots` and migrations, keep the main branch's files, drop the branch's own generated ones and run `mix ash.codegen <name>` again. Then `mix precommit` runs again on the result, and after the push `gh run list -L 3`: a red workflow is part of this work.
 
 ## 1. Choose the work
 
@@ -54,7 +54,7 @@ A feature runs from user-visible start to user-visible finish. It is not a layer
 
 - Ash domains, resources, actions, policies, calculations, and validations;
 - migrations generated through the Ash tooling;
-- the LiveView route, mount, and authoritative state;
+- the LiveView route and the screen's `data` and `act` (`use AshLiveVue`);
 - the LiveVue components for every screen this feature touches;
 - tests covering the behavior and the authorization rules, including the unhappy paths;
 - seeds or fixtures when the feature needs data to be visible.

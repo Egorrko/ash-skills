@@ -21,11 +21,15 @@
 
 `bin/new-app` puts `templates/claude/CLAUDE.md` at the root, for B2 to fill. Not included, written per project: `.claude/skills/next-slice/`, the domain, the dev login.
 
+- Screens on Ash actions: `ash_live_vue` at an exact commit (`mix.exs`), its compiler and config, the `ash_once_marks` migration, the `ash-who` meta tag in the root layout. The demo `/dev/vue_demo` is the pattern: `lib/app_template_web/live/vue_demo_live.ex`, its in-memory resource in `vue_demo/`, a screen test and a component test. Delete all of them once the first real screen has its own.
+
 ## Provenance
 
 Built on 2026-11-25 from the Starbase bootstrap (`/new-ash-project` + `/ash-bootstrap` 0.2.3), whose B3 turned each harness part red on its planted mistake: a stray prop to a `<.vue>` tag, a type error in a component, a floating promise in `.vue` and `.ts`, `@apply` in `app.css`, an unused export, `Repo.all` inside a domain, a domain without `use Boundary`, a reference from the core to `<App>Web.Endpoint`. The copy was renamed, made port-generic and checked by `new-app` + `bin/verify` on two names (one sorting before `Phoenix`, one after, for credo's alias order): both green.
 
 Updated on 2026-12-14 (0.2.5) from three projects built on it: what each of them removed, added or fixed in its first weeks went back into the starter (SSR, daisyUI, Swoosh, `AGENTS.md`, the `@source` lines, explicit exports, `authorize?: false`, the security gate, `eventually`, per-copy databases, `mise.toml`). Package versions are unchanged.
+
+Updated on 2026-12-23 (0.3.0): screens on `ash_live_vue`; ash 3.42.1, ash_phoenix 2.3.27, oban_web 2.13.4, since `hex.audit` turned the gate red on the versions before them. `live_vue_contract` comes from GitHub until a release has `LiveVueContract.Types`.
 
 ## Warm cache
 

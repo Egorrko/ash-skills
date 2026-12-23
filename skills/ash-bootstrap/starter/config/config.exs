@@ -115,8 +115,13 @@ config :logger, :default_formatter,
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason
 
+# screens whose events are Ash actions (use AshLiveVue)
+config :ash_live_vue, pubsub: AppTemplate.PubSub, repo: AppTemplate.Repo
+
 config :live_vue_contract,
   vue_root: ["assets/vue", "lib/app_template_web"],
+  # what an act answers, checked in tests and dev against the type its page was promised
+  types: ["assets/lib/screens/*-live.ts"],
   strict: true
 
 # Import environment specific config. This must remain at the bottom

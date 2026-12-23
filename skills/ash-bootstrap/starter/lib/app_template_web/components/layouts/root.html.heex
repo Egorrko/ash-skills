@@ -4,6 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="csrf-token" content={get_csrf_token()} />
+    <%!-- whose acts the browser keeps over a lost connection (AshLiveVue, once: true) --%>
+    <meta :if={assigns[:current_user]} name="ash-who" content={@current_user.id} />
     <.live_title default="AppTemplate" suffix=" · Phoenix Framework" phx-no-format>{assigns[:page_title]}</.live_title>
     <PhoenixVite.Components.assets
       names={["js/app.js", "css/app.css"]}

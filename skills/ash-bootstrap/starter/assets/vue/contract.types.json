@@ -1,0 +1,125 @@
+{
+  "types": {
+    "VueDemoLiveActs": {
+      "$ref": "VueDemoLiveActs"
+    },
+    "VueDemoLiveState": {
+      "$ref": "VueDemoLiveState"
+    }
+  },
+  "$defs": {
+    "VueDemoLiveActs": {
+      "type": "object",
+      "properties": {
+        "add_todo": {
+          "type": "object",
+          "properties": {
+            "input": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text"
+              ]
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          },
+          "required": [
+            "input",
+            "data"
+          ]
+        },
+        "complete_todo": {
+          "type": "object",
+          "properties": {
+            "input": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "completed": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id"
+              ]
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          },
+          "required": [
+            "input",
+            "data"
+          ]
+        },
+        "delete_todo": {
+          "type": "object",
+          "properties": {
+            "input": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            },
+            "data": {
+              "type": "null"
+            }
+          },
+          "required": [
+            "input",
+            "data"
+          ]
+        }
+      },
+      "required": [
+        "add_todo",
+        "complete_todo",
+        "delete_todo"
+      ]
+    },
+    "VueDemoLiveState": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": {
+        "type": "any"
+      }
+    }
+  }
+}

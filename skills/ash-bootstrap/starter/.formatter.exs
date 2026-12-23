@@ -1,5 +1,6 @@
 [
   import_deps: [
+    :ash_live_vue,
     :ash_oban,
     :oban,
     :ash_postgres,

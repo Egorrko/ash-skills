@@ -76,11 +76,29 @@ animation, `echarts` with `vue-echarts` for charts.
   with a dead-render test that requests every screen without a socket and
   expects 200 and its rendered markup.
 
+## Screens
+
+A screen is a LiveView with `use AshLiveVue` (`ash_live_vue`): `data` names what it
+shows and which resources make it stale, `act` names the Ash action behind each
+thing a person does. The library checks the input, finds the record under the
+person's own rights, calls the action, turns a refusal into words and tells the
+other open screens; `mix compile` writes the typed client the Vue component calls
+with `useScreen`. A right or a rule then lives in one place, the action, and an
+agent has no event handler to forget the check in.
+
+- An ordinary `handle_event` stays for what is not a record: a control of a
+  running process, a cursor. It goes through `useLiveEvents`.
+- `once: true` is the default for a create, an update and a destroy of a stored
+  record; not for an action that itself calls another service.
+- The library is early and has one author: names may change, so the dependency is
+  an exact commit. A product already on `handle_event` moves one screen at a time;
+  both work in one application.
+
 ## Forms
 
-`AshPhoenix.Form` on the server, `useLiveForm` from LiveVue on the client. That
-pairing already carries values, server errors, nested objects, field arrays, and
-validate/submit/reset.
+A form of an act: a `ref` per field, `act.x.problems(input)` before sending,
+`field` of the refusal after. A form with nested objects or field arrays takes
+`AshPhoenix.Form` on the server with `useLiveForm` from LiveVue on the client.
 
 Fields are written out explicitly. shadcn-vue's AutoForm exists only in the
 pre-Tailwind-4 line and targets zod v3; generating field schemas from Ash was
@@ -152,7 +170,9 @@ script can detect becomes a check.
   that drifts from its component fails `mix compile`; a nested key, a payload or
   a reply that drifts fails the test that renders or pushes it. Its coverage
   report at the end of `mix test` names the components and events no test
-  exercised. `strict: true`, the contract committed, every `pushEvent` through
+  exercised. Acts are typed by `ash_live_vue`, and with `types:` in its config the
+  contract compares what an act answers with the type its page was promised.
+  `strict: true`, the contract committed, every `pushEvent` of a screen's own through
   `useLiveEvents`. A gate that splits `mix test` into `--partitions` ends with
   `MIX_ENV=test mix live_vue_contract.coverage`, which merges the partitions
   into one report.

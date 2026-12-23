@@ -13,6 +13,7 @@
   },
   "ignorePatterns": [
     "assets/vendor/**",
+    "assets/lib/screens/**",
     "assets/node_modules/**",
     "assets/components/ui/**"
   ],

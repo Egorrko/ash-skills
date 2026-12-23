@@ -125,6 +125,9 @@ mkdir -p ~/work/myapp && cd ~/work/myapp
 `mix precommit` runs 18 checks; the project is green from its first commit, and every
 slice has to keep it green.
 
+- **Screens**: [`ash_live_vue`](https://github.com/Egorrko/ash_live_vue): a screen declares
+  what it shows and which Ash actions a person may call, with no `handle_event`; a wrong
+  declaration fails `mix compile` with its line and the fix.
 - **Contract**: [`live_vue_contract`](https://github.com/Egorrko/live_vue_contract)
   checks `<.vue>` tags against `defineProps<T>()` and `pushEvent`/`handle_event`
   against `useLiveEvents<T>()`, at compile time and in tests, with a coverage report.
