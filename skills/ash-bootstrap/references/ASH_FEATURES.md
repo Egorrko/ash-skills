@@ -45,9 +45,9 @@ nobody cites stays out. "Always" rows are the stack itself.
 | `phoenix` | `ash_phoenix` | | Always. |
 | `postgres` | `ash_postgres` | | Always. `sqlite` / `csv` (`ash_sqlite`, `ash_csv`) replace it only when the product genuinely has no relational server database. |
 | `usage_rules` | `usage_rules` | | Always. |
-| `live_vue_contract` | `live_vue_contract` (Hex), its npm package from `deps/`, `vue-component-meta` (npm) | manual setup | Always, with `live_vue`: the props and events contract of the quality harness in `STACK_POLICY.md`. |
+| `live_vue_contract` | `live_vue_contract` (GitHub, the commit of the starter), its npm package from `deps/`, `vue-component-meta` (npm) | manual setup | Always, with `live_vue`: the props and events contract of the quality harness in `STACK_POLICY.md`. |
 | `credo`, `boundary` | `credo`, `boundary` | manual setup | Always: the architecture checks of the quality harness. |
-| `live_vue` | `live_vue` | separate installer, see above | Always, unless a Deviation in `product/architecture.md` replaces the UI layer. |
+| `live_vue` | `live_vue` (the fork `Egorrko/live_vue`, `STACK_POLICY.md`) | separate installer, see above | Always, unless a Deviation in `product/architecture.md` replaces the UI layer. |
 | `graphql` | `ash_graphql` | | A GraphQL contract stays part of the product. A new LiveVue UI needs none. |
 | `json_api` | `ash_json_api` | | An external or mobile client depends on the contract. |
 | `ash_typescript` | `ash_typescript` | `--framework react` | A typed RPC client outside LiveView is genuinely wanted, which contradicts LiveView owning state. Rejected for form generation: codegen always lands an RPC client and public `typescript_rpc` config; zod schemas reflect attributes only, so action validations diverge; schemas carry no control metadata (a color and a name are both `z.string()`). |

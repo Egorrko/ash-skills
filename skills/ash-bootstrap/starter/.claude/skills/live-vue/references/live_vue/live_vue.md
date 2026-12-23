@@ -80,6 +80,51 @@ onMounted(async () => {
 </script>
 ```
 
+### Computed Props
+
+**DO** compute props directly in the template. LiveVue compares them with what the client already has and sends only the difference, so a separate assign for each of them is not needed:
+
+```elixir
+✅ <.vue v-component="TodoList" items={Enum.filter(@items, & &1.visible)} total={length(@items)} />
+```
+
+Exception: a computed value above 512 KB is sent whole when it changes. Compute it into an assign and pass it as is.
+
+### Component Ids
+
+**DO** pass a unique `id` when the same component is rendered more than once, eg. in a loop. Without it LiveVue can't tell the instances apart and sends changed props whole:
+
+```elixir
+✅ <.vue :for={user <- @users} id={"user-#{user.id}"} v-component="UserCard" user={user} />
+```
+
+**DO** compute the `id` only from what identifies the component. When LiveView marks it as changed, all props are sent again:
+
+```elixir
+✅ id={"chart-#{@chart.id}"}   # evaluated again only when @chart.id changes
+❌ id={dom_id(@chart)}         # evaluated again after any change in @chart
+```
+
+### Reading Props in Vue
+
+**DO** read props where you use them. Everything that has changed inside of props gets a new reference, so an object saved in `setup` is not updated:
+
+```vue
+<script setup>
+import { computed, watch } from 'vue'
+
+const props = defineProps(['user', 'items'])
+
+const name = computed(() => props.user.name) // ✅
+const user = props.user                      // ❌ stays as it was at the start
+
+// ✅ called when an item is added, removed or modified, `deep: true` is not needed
+watch(() => props.items, items => { /* ... */ })
+</script>
+```
+
+**DO NOT** modify props in Vue. The next change from the server is applied on top of the values the server has sent. Keep a local copy in a `ref` or push an event.
+
 ### Custom Struct Encoding
 
 **DO** implement the `LiveVue.Encoder` protocol for custom structs:
@@ -92,7 +137,7 @@ defmodule MyApp.User do
 end
 
 defimpl LiveVue.Encoder, for: MyApp.User do
-  def encode(user) do
+  def encode(user, _opts) do
     %{
       id: user.id,
       name: user.name,
@@ -117,8 +162,8 @@ end
 **Use** Phoenix event handlers for most interactions:
 
 ```elixir
-defmodule MyApp.Live.ContactForm do
-  use LiveVue, :live_view
+defmodule MyAppWeb.ContactLive do
+  use MyAppWeb, :live_view
 
   def handle_event("like_post", %{"post_id" => post_id}, socket) do
     # handle the event here
@@ -150,6 +195,26 @@ const handleCustomAction = (data) => {
 </template>
 ```
 
+**DO** use `useEventReply()` when you need the reply of an event. It rejects when the event can't be delivered, eg. the connection is lost, so handle the error:
+
+```vue
+<script setup>
+import { useEventReply } from 'live_vue'
+
+const { data, isLoading, execute } = useEventReply('fetch_user')
+
+const load = async (id) => {
+  try {
+    await execute({ id })
+  } catch {
+    // the server may or may not have received the event, so repeat only what is safe to do twice
+  }
+}
+</script>
+```
+
+**DO NOT** wait for a reply with a callback, `live.pushEvent('save', data, callback)`. It's never called when the connection is lost. Outside of components use `pushEventWithReply(live, 'save', data)` with `live = useLiveVue('element-id')`.
+
 **DO** use `useLiveEvent()` for server-to-client communication. It handles component lifecycle correctly.
 
 ```vue
@@ -165,7 +230,7 @@ useLiveEvent('notification', (data) => {
 
 ## Server-Side Rendering (SSR)
 
-By default, live_vue uses SSR.**DO** disable SSR for components with client-only dependencies:
+By default, live_vue uses SSR. **DO** disable SSR for components with client-only dependencies:
 
 ```elixir
 <.vue
@@ -274,6 +339,19 @@ const {
 
 ## Testing
 
+### Configuration
+
+**DO** turn on `track_client_props` in tests. Without it `get_vue/2` returns props of the first render only, as later only changes are sent:
+
+```elixir
+# config/test.exs
+config :live_vue, track_client_props: true
+```
+
+**DO NOT** set `enable_props_diff: false` for tests. They would not check the changes users get.
+
+**DO NOT** read `data-props` from the HTML, it's not updated. Use `LiveVue.Test.get_vue/2`.
+
 ### Component Testing
 
 **Test** Vue components through LiveView integration:
@@ -307,6 +385,12 @@ Solution:
 1. Make sure you use the correct name in the `v-component` attribute (should match file name exactly, without the extension).
 2. Restart the server to pick up newly created components.
 3. Ensure resolve function can find that component in `assets/vue/index.ts`.
+
+Problem: Component shows old data after an update
+Solution:
+1. Read props where you use them, don't save them in `setup` (see Reading Props in Vue).
+2. Make sure ids of components are unique on the page.
+3. Set `v-diff={false}` on the component. If it helps, the problem is in the changes sent by LiveVue, so please report it.
 
 
 ## Forms and Validation
@@ -445,8 +529,8 @@ interface UseLiveFormReturn<T extends object> {
 **Set up** server-side forms in the standard way:
 
 ```elixir
-defmodule MyApp.Live.FormTest do
-  use LiveVue, :live_view
+defmodule MyAppWeb.UserFormLive do
+  use MyAppWeb, :live_view
 
   def render(assigns) do
     ~H"""
@@ -454,18 +538,19 @@ defmodule MyApp.Live.FormTest do
     """
   end
 
-  def mount(params, socket) do
+  def mount(_params, _session, socket) do
     changeset = MyApp.User.changeset(%MyApp.User{}, %{})
     socket = assign(socket, form: to_form(changeset, as: :user))
     {:ok, socket}
   end
 
-  def handle_event("validate", params, socket) do
+  # the key is the name of the form
+  def handle_event("validate", %{"user" => params}, socket) do
     changeset = MyApp.User.changeset(%MyApp.User{}, params)
     {:noreply, assign(socket, form: to_form(changeset, as: :user))}
   end
 
-  def handle_event("submit", params, socket) do
+  def handle_event("submit", %{"user" => params}, socket) do
     changeset = MyApp.User.changeset(%MyApp.User{}, params)
     case Repo.insert(changeset) do
       {:ok, _user} ->

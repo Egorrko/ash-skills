@@ -34,6 +34,8 @@ Updated on 2026-12-23 (0.3.0): screens on `ash_live_vue`; ash 3.42.1, ash_phoeni
 
 Updated on 2026-12-23 (0.3.1): `ash_live_vue` at `d8184d4` (types of embedded documents, `useEdit`, `useNew`, screens that live through an outage, `AshLiveVue.changed`, `Rights`, `Fuzz`) and `tidewave` in dev behind `bin/app`.
 
+Updated on 2026-12-24 (0.3.2): `live_vue` from `Egorrko/live_vue`, branch `next` (`6e2ee3c`), 1.2.3 with fixes that Hex does not have; `live_vue_contract` and `ash_live_vue` at the commits that go with it; tests with `track_client_props`.
+
 ## Warm cache
 
 `bin/new-app` keeps `deps/`, `_build/{dev,test}` without the app's own code and consolidated protocols, and `node_modules` in `${ASH_BOOTSTRAP_CACHE:-~/.cache/ash-bootstrap}/<key>`, the key a hash of the starter's `mix.lock`, `package-lock.json`, the Elixir, OTP and Node versions and the platform. A hit copies the tree (a reflink on btrfs and xfs) and compiles only the project: about ten seconds instead of two minutes. `bin/verify` reads the path from `_build/.starter-cache` and adds `_build/prod` after the first prod build. A starter refresh changes the key, so stale entries are never used; delete old directories by hand. `NEW_APP_NO_CACHE=1` bypasses it.

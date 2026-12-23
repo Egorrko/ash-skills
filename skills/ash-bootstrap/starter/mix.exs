@@ -72,13 +72,15 @@ defmodule AppTemplate.MixProject do
   # Type `mix help deps` for examples and options.
   defp deps do
     [
-      {:live_vue, "~> 1.0"},
+      # 1.2.3 with fixes that Hex does not have yet: no update is lost or applied twice
+      {:live_vue,
+       github: "Egorrko/live_vue", ref: "6e2ee3c4b2d26aabe9b3473dbd2344f962951d90", override: true},
       # a commit, not a release: 0.5.6 of Hex cannot check the answers of the acts yet
       {:live_vue_contract,
-       github: "Egorrko/live_vue_contract", ref: "a29f636108195b0b24685ea6325bde46ea55cf5d"},
+       github: "Egorrko/live_vue_contract", ref: "35520f856fe774f016592150fdea434927abf98a"},
       # screens on Ash actions, no handle_event; an early version, so an exact commit
       {:ash_live_vue,
-       github: "Egorrko/ash_live_vue", ref: "d8184d4c05e632771cd5e1fd99f3dd66b9a5f4a1"},
+       github: "Egorrko/ash_live_vue", ref: "4809151ac6482bef0b8013cb147d7948f26473fb"},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:sobelow, "~> 0.19", only: [:dev, :test], runtime: false},
       {:mix_audit, "~> 2.1", only: [:dev, :test], runtime: false},

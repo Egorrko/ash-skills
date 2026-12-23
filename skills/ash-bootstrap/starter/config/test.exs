@@ -45,8 +45,9 @@ config :app_template, AppTemplateWeb.Endpoint,
 # render is tested (test/app_template_web/dead_render_test.exs)
 config :app_template, dev_routes: true
 
-# LiveVue.Test.get_vue(view).props holds all props, not only the first render's
-config :live_vue, enable_props_diff: false
+# LiveVue.Test.get_vue(view).props holds all props, not only the first render's: the changes the
+# page gets are put together as in the browser
+config :live_vue, track_client_props: true
 
 # Print only warnings and errors during test
 config :logger, level: :warning

@@ -76,6 +76,13 @@ animation, `echarts` with `vue-echarts` for charts.
   with a dead-render test that requests every screen without a socket and
   expects 200 and its rendered markup.
 
+- `live_vue` comes from the fork `Egorrko/live_vue`, not from Hex: in 1.2.3 an
+  update that arrived while a form or a call waited for its answer was lost or
+  applied twice, a prop computed in the template was compared with the wrong
+  value, and a closed component stayed alive until the next page. The line in
+  `mix.exs` needs `override: true`, since other packages ask for the one of Hex.
+  Back to Hex when a release has these fixes.
+
 ## Screens
 
 A screen is a LiveView with `use AshLiveVue` (`ash_live_vue`): `data` names what it
