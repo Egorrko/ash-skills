@@ -65,7 +65,7 @@ nobody cites stays out. "Always" rows are the stack itself.
 | `money` | `ash_money` | | The product handles money amounts. |
 | `double_entry` | `ash_double_entry` (requires `money`) | | The product keeps accounts and ledgers. |
 | `ash_ai` | `ash_ai` | | Genuinely generative behavior. Deterministic rules stay in deterministic Elixir. |
-| `tidewave` | `tidewave` | | Development tooling; select when the user wants it. |
+| `tidewave` | `tidewave` | | Already in the starter, behind `bin/app`; see `STARTER.md`. |
 | `admin` | `ash_admin` | | A raw table view for operators behind the superadmin check. The product's admin screens are built on the admin shell in `STACK_POLICY.md`. |
 | `live_debugger` | `live_debugger` | | Development only. |
 | `cinder`, `mishka` | | | Out. Both render components in LiveView templates and duplicate the Vue component layer in `STACK_POLICY.md`. |

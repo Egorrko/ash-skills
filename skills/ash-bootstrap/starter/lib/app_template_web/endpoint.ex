@@ -43,6 +43,12 @@ defmodule AppTemplateWeb.Endpoint do
     only: AppTemplateWeb.static_paths(),
     raise_on_missing_only: code_reloading?
 
+  # An agent's door into the running app (bin/app), dev only. It runs any code, so it
+  # answers this machine alone; its toolbar would cover the page and take the clicks.
+  if Mix.env() == :dev do
+    plug Tidewave, toolbar: false
+  end
+
   # Code reloading can be explicitly enabled under the
   # :code_reloader configuration of your endpoint.
   if code_reloading? do

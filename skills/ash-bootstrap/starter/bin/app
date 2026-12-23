@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# The running app of THIS directory, for an agent: run code in it, query its database, read its log.
+#
+#   bin/app eval 'MyApp.Board.list_tasks!(authorize?: false)'     (or the code on stdin)
+#   bin/app sql 'select count(*) from tasks'
+#   bin/app logs [lines] [regex]
+#   bin/app docs Ash.Changeset.for_create/4
+#   bin/app where                  the port and the directory of the app that answers
+#
+# It asks the Tidewave of the dev server that was started from this checkout: the server is found
+# by its working directory, not by a port. A copy (rift, git worktree) and a subagent in it so
+# never reach the app of another copy, as they would by an MCP server of the whole session.
+# Each answer names that directory on stderr. Exit: 1 - the app refused or the code raised,
+# 2 - no server runs here. Needs jq, curl, ss; Linux only (/proc). It changes what it is told to change: this copy's dev database.
+set -euo pipefail
+
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
+usage() { sed -n '3,9p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit "${1:-1}"; }
+
+# every port that a process started in this checkout listens on
+ports() {
+  ss -ltnpH 2>/dev/null | sed -nE 's/.*:([0-9]+) +[^ ]+ +users:.*pid=([0-9]+).*/\1 \2/p' | sort -un |
+    while read -r port pid; do
+      [[ $(readlink "/proc/$pid/cwd" 2>/dev/null) == "$root" ]] && echo "$port"
+    done || true
+}
+
+found=""
+for port in $(ports); do
+  if curl -s -m 3 -o /dev/null -f "http://127.0.0.1:$port/tidewave/config"; then found=$port; break; fi
+done
+if [[ -z $found ]]; then
+  echo "no dev server runs from $root" >&2
+  echo "start it here: mix phx.server (a copy: with its own PORT and VITE_PORT, see .env)" >&2
+  exit 2
+fi
+
+echo "# $root, port $found" >&2
+
+call() { # tool, arguments as JSON
+  local answer
+  answer=$(jq -nc --arg t "$1" --argjson a "$2" \
+    '{jsonrpc: "2.0", id: 1, method: "tools/call", params: {name: $t, arguments: $a}}' |
+    curl -sS -m 120 -H 'content-type: application/json' -d @- "http://127.0.0.1:$found/tidewave/mcp")
+  jq -r '.error.message // (.result.content[]?.text)' <<<"$answer"
+  # code that raised comes back as an ordinary answer, a text that starts with the error
+  jq -e '(.error == null) and (.result.isError != true)
+    and ((.result.content[0].text // "") | test("^\"?\\*\\* \\(") | not)' <<<"$answer" >/dev/null
+}
+
+command=${1:-}; shift || true
+case "$command" in
+  eval)
+    code=${1:-$(cat)}
+    call project_eval "$(jq -nc --arg c "$code" '{code: $c}')" ;;
+  sql) call execute_sql_query "$(jq -nc --arg q "${1:?the query}" '{query: $q}')" ;;
+  logs) call get_logs "$(jq -nc --argjson n "${1:-50}" --arg g "${2:-}" '{tail: $n} + (if $g == "" then {} else {grep: $g} end)')" ;;
+  docs) call get_docs "$(jq -nc --arg r "${1:?Module.fun/arity}" '{reference: $r}')" ;;
+  where) echo "http://localhost:$found  $root" ;;
+  -h | --help) usage 0 ;;
+  *) usage ;;
+esac

@@ -74,6 +74,12 @@ and the console errors the script prints. Clicks are a separate script beside it
 A copy of this repository runs its own server on free ports, `PORT=<p> VITE_PORT=<v> mix phx.server`
 (`ss -ltn` shows the taken ones), and shoots with `--base http://localhost:<p>`.
 
+The running app answers questions the code does not: `bin/app eval '<Elixir>'`, `bin/app sql`,
+`bin/app logs`, `bin/app docs Module.fun/arity`. Look there before guessing why a screen or an
+action misbehaves. It finds the dev server started from its own checkout, so in a copy call the
+copy's `bin/app`; the first line of the answer names the directory. Do not add Tidewave as an MCP
+server: a session has one for all its subagents, and they would look into the wrong copy.
+
 ## Ash
 
 A change of an Ash resource, a LiveView or the LiveVue bridge starts with its skill: `ash-framework`, `phoenix-framework`, `live-vue` (`.claude/skills`, built by `mix usage_rules.sync`).

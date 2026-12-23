@@ -5,9 +5,14 @@ defmodule AppTemplateWeb.VueDemoLiveTest do
   import AshLiveVue.Test, only: [act: 3]
   import Phoenix.LiveViewTest
 
+  alias Ash.DataLayer.Ets
   alias AppTemplateWeb.VueDemo
+  alias AppTemplateWeb.VueDemo.Todo
 
   setup %{conn: conn} do
+    # the demo keeps its records in memory, nothing puts them back; a real resource is in the
+    # sandbox of the database
+    on_exit(fn -> Ets.stop(Todo) end)
     {:ok, view, _html} = live(conn, "/dev/vue_demo")
     %{view: view}
   end
@@ -27,5 +32,10 @@ defmodule AppTemplateWeb.VueDemoLiveTest do
   test "a refusal names the input", %{view: view} do
     assert %{ok: false, field: "text"} =
              act(view, :add_todo, %{text: String.duplicate("x", 51)})
+  end
+
+  test "the screen takes anything", %{conn: conn, view: view} do
+    %{ok: true} = act(view, :add_todo, %{text: "Milk"})
+    AshLiveVue.Fuzz.check!(fn -> live(conn, "/dev/vue_demo") end)
   end
 end

@@ -78,7 +78,7 @@ defmodule AppTemplate.MixProject do
        github: "Egorrko/live_vue_contract", ref: "a29f636108195b0b24685ea6325bde46ea55cf5d"},
       # screens on Ash actions, no handle_event; an early version, so an exact commit
       {:ash_live_vue,
-       github: "Egorrko/ash_live_vue", ref: "2bb6cecaed258d6252fe34bff4efd7ab7c69bccc"},
+       github: "Egorrko/ash_live_vue", ref: "d8184d4c05e632771cd5e1fd99f3dd66b9a5f4a1"},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:sobelow, "~> 0.19", only: [:dev, :test], runtime: false},
       {:mix_audit, "~> 2.1", only: [:dev, :test], runtime: false},
@@ -88,6 +88,8 @@ defmodule AppTemplate.MixProject do
       {:oban_web, "~> 2.0"},
       {:ash_oban, "~> 0.10"},
       {:usage_rules, "~> 1.0", only: [:dev]},
+      # the running app for an agent: evaluate code, query the dev database, read the log
+      {:tidewave, "~> 0.9", only: :dev},
       {:ash_postgres, "~> 2.0"},
       {:ash_phoenix, "~> 2.0"},
       {:ash, "~> 3.0"},

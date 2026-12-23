@@ -21,6 +21,7 @@
 
 `bin/new-app` puts `templates/claude/CLAUDE.md` at the root, for B2 to fill. Not included, written per project: `.claude/skills/next-slice/`, the domain, the dev login.
 
+- The running app for an agent: `tidewave` in dev (`plug Tidewave, toolbar: false` above the code reloader) behind `bin/app` (`eval`, `sql`, `logs`, `docs`, `where`). The command finds the server by its working directory, so each copy and each subagent in it gets its own app; there is no `.mcp.json`, because an MCP server belongs to the whole session and subagents would share it. It answers localhost only: a request by the tailnet name gets 403. The toolbar is off because it covers the page and takes the clicks of a browser script.
 - Screens on Ash actions: `ash_live_vue` at an exact commit (`mix.exs`), its compiler and config, the `ash_once_marks` migration, the `ash-who` meta tag in the root layout. The demo `/dev/vue_demo` is the pattern: `lib/app_template_web/live/vue_demo_live.ex`, its in-memory resource in `vue_demo/`, a screen test and a component test. Delete all of them once the first real screen has its own.
 
 ## Provenance
@@ -30,6 +31,8 @@ Built on 2026-11-25 from the Starbase bootstrap (`/new-ash-project` + `/ash-boot
 Updated on 2026-12-14 (0.2.5) from three projects built on it: what each of them removed, added or fixed in its first weeks went back into the starter (SSR, daisyUI, Swoosh, `AGENTS.md`, the `@source` lines, explicit exports, `authorize?: false`, the security gate, `eventually`, per-copy databases, `mise.toml`). Package versions are unchanged.
 
 Updated on 2026-12-23 (0.3.0): screens on `ash_live_vue`; ash 3.42.1, ash_phoenix 2.3.27, oban_web 2.13.4, since `hex.audit` turned the gate red on the versions before them. `live_vue_contract` comes from GitHub until a release has `LiveVueContract.Types`.
+
+Updated on 2026-12-23 (0.3.1): `ash_live_vue` at `d8184d4` (types of embedded documents, `useEdit`, `useNew`, screens that live through an outage, `AshLiveVue.changed`, `Rights`, `Fuzz`) and `tidewave` in dev behind `bin/app`.
 
 ## Warm cache
 

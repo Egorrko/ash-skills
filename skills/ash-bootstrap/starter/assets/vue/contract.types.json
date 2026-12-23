@@ -76,11 +76,17 @@
               "required": [
                 "id"
               ]
+            },
+            "fields": {
+              "enum": [
+                "completed"
+              ]
             }
           },
           "required": [
             "input",
-            "data"
+            "data",
+            "fields"
           ]
         },
         "delete_todo": {
