@@ -34,7 +34,7 @@ Updated on 2026-12-23 (0.3.0): screens on `ash_live_vue`; ash 3.42.1, ash_phoeni
 
 Updated on 2026-12-23 (0.3.1): `ash_live_vue` at `d8184d4` (types of embedded documents, `useEdit`, `useNew`, screens that live through an outage, `AshLiveVue.changed`, `Rights`, `Fuzz`) and `tidewave` in dev behind `bin/app`.
 
-Updated on 2026-12-24 (0.3.2): `live_vue` from `Egorrko/live_vue`, branch `next` (`6e2ee3c`), 1.2.3 with fixes that Hex does not have; `live_vue_contract` and `ash_live_vue` at the commits that go with it; tests with `track_client_props`.
+Updated on 2026-12-24 (0.3.3): `live_vue` from `Egorrko/live_vue`, branch `next` (`6284a38`), 1.2.3 with fixes that Hex does not have; `live_vue_contract` and `ash_live_vue` at the commits that go with it; tests with `track_client_props`.
 
 ## Warm cache
 
