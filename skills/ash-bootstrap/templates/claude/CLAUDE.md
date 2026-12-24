@@ -14,10 +14,12 @@ or docs/product/, not here.>
 
 ## Done means green
 
-`mix precommit` is the gate; its checks are the alias in `mix.exs`. Run it once at the
-end of a change and fix everything red in it. While working, run only what the change
-touches: `mix test <files>`, `npx vitest run <file>`, `npm run lint:all`. A green branch
-is merged into the main branch; after the merge `mix precommit` runs again on the result.
+`bin/gate` is the check of a change: it looks at the diff, runs what it can break side by side, says why, and
+prints every failure at once; `--dry` only says, `--with <step>` adds one. Nobody leaves a step out by hand: a
+wrong choice is mended in its table. While working, run less: `mix test <files>`, `npx vitest run <file>`.
+`mix precommit` is the gate with every check (`bin/gate --all`), once per merge: take the main branch into the
+branch, run it there, fix everything red; the main branch takes the result by fast-forward: it is the same code,
+so it is not checked again.
 
 - A screen is `use AshLiveVue`: `data` for what it shows, `act` for what a person does, an Ash
   action behind each; Vue calls them with `useScreen`. A `handle_event` is only for what is not
@@ -71,8 +73,9 @@ defect only where the result is worse.
 A visual change is checked by its screenshot: `node bin/shot.mjs <path> out.png`, signed
 in: `--as <name>` (dev route `/dev/login/:name`), phone: `--size 390x844`. Read the image
 and the console errors the script prints. Clicks are a separate script beside it.
-A copy of this repository runs its own server on free ports, `PORT=<p> VITE_PORT=<v> mix phx.server`
-(`ss -ltn` shows the taken ones), and shoots with `--base http://localhost:<p>`.
+A fresh worktree becomes a working copy with `bin/copy`: dependencies, build, ports and databases of its own,
+in seconds. It runs its own server on the ports of its `.env` (`set -a; . ./.env; set +a; mix phx.server`) and
+shoots with `--base http://localhost:<PORT>`.
 
 The running app answers questions the code does not: `bin/app eval '<Elixir>'`, `bin/app sql`,
 `bin/app logs`, `bin/app docs Module.fun/arity`. Look there before guessing why a screen or an

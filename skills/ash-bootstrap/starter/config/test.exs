@@ -19,6 +19,12 @@ test_db_suffix =
     do: database_suffix <> test_partition,
     else: "#{database_suffix}__p#{test_partition}"
 
+# the BEAMs of bin/test-partitioned would write one list of failures over each other
+if test_partition != "" do
+  config :ex_unit,
+    failures_manifest_path: Path.expand("../_build/test/failures__p#{test_partition}", __DIR__)
+end
+
 config :app_template, AppTemplate.Repo,
   username: "postgres",
   password: "postgres",

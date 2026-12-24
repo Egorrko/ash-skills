@@ -168,9 +168,16 @@ project with a written rule for each, 38 timers bypassed the named scheduler,
 product depends on gets the strongest lever that can hold it, and a rule a
 script can detect becomes a check.
 
-- **One gate.** `mix precommit` runs every check below; the alias in `mix.exs`
-  is the list. Green gate is the definition of done for every change, and a check
-  outside the gate is skipped by the first agent in a hurry.
+- **One gate.** `bin/gate` holds the table of every check below: what it runs, the
+  files that call for it, the steps it waits for. `mix precommit` is all of them
+  (`bin/gate --all`), once per merge; `bin/gate` alone runs what the diff can break
+  and says why, and an unknown kind of file runs everything. The script chooses, so
+  no check is skipped by an agent in a hurry. The checks run side by side and all
+  the failures come at once: agents wait for commands more than they write code, and
+  a gate that stops at its first failure costs one full run per mistake. Green gate
+  is the definition of done for every change. The branch takes the main branch in,
+  passes `mix precommit`, and the main branch takes it by fast-forward, unchecked:
+  it is the same code.
 - **Contract.** `live_vue_contract` types the boundary between LiveView and Vue
   from the TypeScript side: `defineProps<T>()` for props, `useLiveEvents<T>()`
   for what `pushEvent` sends and what `handle_event` replies. A `<.vue>` tag
@@ -180,9 +187,9 @@ script can detect becomes a check.
   exercised. Acts are typed by `ash_live_vue`, and with `types:` in its config the
   contract compares what an act answers with the type its page was promised.
   `strict: true`, the contract committed, every `pushEvent` of a screen's own through
-  `useLiveEvents`. A gate that splits `mix test` into `--partitions` ends with
-  `MIX_ENV=test mix live_vue_contract.coverage`, which merges the partitions
-  into one report.
+  `useLiveEvents`. `bin/test-partitioned` splits `mix test` into `--partitions`, a
+  BEAM and a database each, and ends with `mix live_vue_contract.coverage`, which
+  merges them into one report.
 - **Typed client.** `tsconfig.json` with `strict: true`, every `.vue` file with
   `<script setup lang="ts">`. Logic a component computes on the client
   (formatting, sorting, a game rule) lives in a plain `.ts` module with a vitest

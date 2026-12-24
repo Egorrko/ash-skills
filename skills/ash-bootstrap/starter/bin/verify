@@ -18,7 +18,8 @@ check() {
     printf '  ok    %-14s %4ss\n' "$name" "$(( $(date +%s) - t0 ))"
   else
     printf '  FAIL  %-14s %4ss  → %s\n' "$name" "$(( $(date +%s) - t0 ))" "$log"
-    tail -n 15 "$log" | sed 's/^/        /'
+    # the gate names every failure where it happened, far above its last lines
+    { grep '^FAIL' "$log"; tail -n 15 "$log"; } | sed 's/^/        /'
     failed=1
   fi
 }

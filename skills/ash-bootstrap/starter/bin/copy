@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# bin/copy: makes a fresh git worktree ready to work in, in seconds instead of a build from nothing.
+# Run it inside the worktree: what git does not keep (deps, _build, node_modules) comes from the
+# checkout whose code is the nearest to this one, by reflink where the disk can, so it takes no space;
+# then ports of its own in .env and databases of its own (bin/rift-db). A second run only adds what is
+# missing.
+#
+#   git worktree add -b <name> .claude/worktrees/<name> && cd .claude/worktrees/<name> && bin/copy
+#   bin/copy --from <folder>      from that checkout
+set -euo pipefail
+cd "$(dirname "$0")/.."
+here=$(pwd -P)
+main=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
+[[ $here != "$main" ]] || { echo "copy: this is the main checkout, run it in a worktree" >&2; exit 1; }
+log() { printf 'copy: %s\n' "$*" >&2; }
+
+checkouts() { git worktree list --porcelain | sed -n 's/^worktree //p'; }
+ready() { [[ $1 != "$here" && -d $1/deps && -d $1/_build/dev && -d $1/node_modules ]]; }
+from=
+if [[ ${1:-} == --from ]]; then
+  from=$(realpath "$2")
+  ready "$from" || { log "$from has no deps, _build/dev and node_modules"; exit 1; }
+else
+  # the fewer files differ, the less is compiled here
+  least=
+  while read -r dir; do
+    ready "$dir" || continue
+    head=$(git -C "$dir" rev-parse HEAD 2>/dev/null) || continue
+    differ=$(git diff --name-only HEAD "$head" | wc -l)
+    if [[ -z $least ]] || ((differ < least)); then least=$differ from=$dir; fi
+  done < <(checkouts)
+  [[ -n $from ]] || { log "no checkout with a build to copy from: mise install, mix setup"; exit 1; }
+  log "from $from, $least files differ"
+fi
+
+git -C "$from" ls-files -o -i --exclude-standard --directory | while read -r path; do
+  path=${path%/}
+  case $path in
+    .env | .env.* | tmp | log | erl_crash.dump | *.log | .claude/* | _build/test-partitioned*) continue ;;
+  esac
+  [[ -e $path ]] && continue
+  mkdir -p "$(dirname "$path")"
+  cp -a --reflink=auto "$from/$path" "$path"
+done
+
+# without it Mix sees a new project root and rebuilds all of it
+if command -v rift-claude >/dev/null; then
+  RIFT_SOURCE=$from RIFT_DESTINATION=$here rift-claude relocate-mix
+fi
+cmp -s "$from/mix.lock" mix.lock || log "mix.lock is not the one of $from: mix deps.get"
+cmp -s "$from/package-lock.json" package-lock.json || log "package-lock.json is not the one of $from: npm ci"
+
+# ports nobody listens on and no other copy has written down (rift-claude ports needs rift for that).
+# Vite takes the next one too, for the tailnet (.up.toml)
+if ! grep -q '^PORT=' .env 2>/dev/null; then
+  taken=$(
+    ! command -v ss >/dev/null || ss -Hltn | awk '{n = split($4, a, ":"); print a[n]}'
+    checkouts | while read -r dir; do sed -n 's/^[A-Z_]*PORT=//p' "$dir/.env" 2>/dev/null || true; done
+  )
+  free() {
+    local port=$1
+    while grep -qxE "$port|$((port + 1))" <<<"$taken"; do port=$((port + 2)); done
+    echo "$port"
+  }
+  # where the copies begin counting: the line of .rift.toml
+  begin() {
+    local port
+    port=$(sed -n "s/.*[ \"]$1=\([0-9]*\).*/\1/p" .rift.toml 2>/dev/null | head -1)
+    echo "${port:-$2}"
+  }
+  printf 'PORT=%s\nVITE_PORT=%s\n' "$(free "$(begin PORT 4010)")" "$(free "$(begin VITE_PORT 5183)")" >>.env
+fi
+# every time: the suffix is written before the database, and a clone that failed is made here
+if ! bin/rift-db create; then
+  log "no databases of its own yet (is PostgreSQL up, PGHOST and PGPORT right?): bin/rift-db create"
+  exit 1
+fi
+log "ready: mix ash.migrate, then up dev, or: set -a; . ./.env; set +a; mix phx.server"

@@ -141,33 +141,8 @@ defmodule AppTemplate.MixProject do
       "assets.deploy": [
         "assets.build"
       ],
-      precommit: [
-        "compile --warnings-as-errors",
-        "deps.unlock --unused",
-        # known advisories of the lock: Hex's own database (EEF, GHSA) online; a registry
-        # timeout falls back to the cache that deps.get refreshes, an advisory fails both.
-        # An accepted advisory goes to hex: [ignore_advisories: [...]] in project/0, each
-        # with the reason it does not reach the app.
-        "cmd --shell mix hex.audit || HEX_OFFLINE=1 mix hex.audit",
-        # mix_audit's database (mirego/elixir-security-advisories) on top
-        "deps.audit",
-        # the Ash, Phoenix and LiveVue skills follow the installed versions of the libraries:
-        # an update of a dependency brings its rules, commit what changed
-        "usage_rules.sync --yes",
-        "format",
-        "credo --strict",
-        # Phoenix security checks, every confidence: false positives are skipped in place
-        # with a reason (.sobelow-conf)
-        "sobelow",
-        # names the files near the length limit of Checks.FileLength; never fails
-        "app_template.file_length",
-        # INSTALLER_DEFECTS: the root layout reads the Vite manifest, so tests need a build
-        "assets.build",
-        "cmd npx vue-tsc --noEmit",
-        "cmd npm run -s lint:all",
-        "cmd npx vitest run",
-        "test"
-      ]
+      # every check of the project, side by side: the table is in bin/gate
+      precommit: ["cmd bin/gate --all"]
     ]
   end
 end

@@ -122,8 +122,9 @@ mkdir -p ~/work/myapp && cd ~/work/myapp
 
 ## The gate
 
-`mix precommit` runs 18 checks; the project is green from its first commit, and every
-slice has to keep it green.
+`mix precommit` runs 20 checks side by side and names every failure in one run; the project
+is green from its first commit, and every slice has to keep it green. While a slice is being
+written, `bin/gate` looks at the diff and runs only what it can break, and says why.
 
 - **Screens**: [`ash_live_vue`](https://github.com/Egorrko/ash_live_vue): a screen declares
   what it shows and which Ash actions a person may call, with no `handle_event`; a wrong
@@ -139,6 +140,8 @@ slice has to keep it green.
 - **Client lint**: oxlint (plain and type-aware), ESLint for Vue templates and
   accessibility, Stylelint, knip, dependency-cruiser.
 - **Security**: sobelow, `mix hex.audit`, `mix deps.audit`, a CSP with nonces.
+- **Several slices at once**: `bin/copy` makes a `git worktree` a working copy in seconds, with
+  its own dependencies, ports and databases.
 - **Eyes**: Playwright and `bin/shot.mjs` screenshot any page as any user through a
   dev-only login route; a replatform compares each screen with the source's.
 - **Instructions**: `CLAUDE.md` (and `AGENTS.md`) with the product glossary, written

@@ -24,9 +24,15 @@ The source product at `<SOURCE_PATH>` is the authority on existing behavior. Rea
 
 ## 0. Where to work
 
-The work runs in its own copy (a rift copy, or `git worktree`) on its own branch named after the feature id, with its own ports and databases, so several features run at once. A rift copy gets both from `.rift.toml`: `PORT`, `VITE_PORT` and `DATABASE_SUFFIX` in its `.env`, its dev database cloned by `bin/rift-db create`. A `git worktree` gets free ports in `.env` by hand (`ss -ltn` shows the taken ones) and runs `bin/rift-db create` once. Features that touch the same resource or screen go one after another.
+The work runs in its own copy (a rift copy, or `git worktree`) on its own branch named after the feature id, with its own ports and databases, so several features run at once. A rift copy gets both from `.rift.toml`: `PORT`, `VITE_PORT` and `DATABASE_SUFFIX` in its `.env`, its dev database cloned by `bin/rift-db create`. A plain `git worktree` gets all of it, the dependencies and the build too, from `bin/copy`, run once inside it.
 
-A green branch (`mix precommit`) is merged into the main branch without waiting; `bin/arch-touch <branch>` names what in it is the owner's decision, and the report lists each hit. Generated files are regenerated after the merge rather than hand-merged: `mix compile` rewrites `assets/vue/contract*.json` and `assets/lib/screens`; for `priv/resource_snapshots` and migrations, keep the main branch's files, drop the branch's own generated ones and run `mix ash.codegen <name>` again. Then `mix precommit` runs again on the result, and after the push `gh run list -L 3`: a red workflow is part of this work.
+### Several features at once
+
+Asked to go fast, or with more than one `planned` feature that nothing blocks, work in lines: features that touch the same resource or screen form one line and go one after another; lines that do not meet run side by side, each with its own copy and branch. This session coordinates: it splits the lines, starts a subagent for the next feature of each (at most as many as the machine carries: a line builds, tests and drives a browser), merges, and answers what they ask. A subagent gets the feature id, the folder of its copy, the files other lines are changing now, and this skill to follow; it ends with a green `bin/gate`, a commit and its report, and does not merge. Conflicts are cheapest when small: merge a line the moment it is ready, and tell the others to take the main branch.
+
+### Merging
+
+One branch at a time: take the main branch into it, run `mix precommit` there once, and let the main branch take the result by fast-forward; it is the same code, so it is not checked again. A green branch is merged without waiting for the owner; `bin/arch-touch <branch>` names what in it is the owner's decision, and the report lists each hit. Generated files are regenerated after taking the main branch rather than hand-merged: `mix compile` rewrites `assets/vue/contract*.json` and `assets/lib/screens`; for `priv/resource_snapshots` and migrations, keep the main branch's files, drop the branch's own generated ones and run `mix ash.codegen <name>` again. After a push `gh run list -L 3`: a red workflow is part of this work.
 
 ## 1. Choose the work
 
@@ -65,7 +71,9 @@ A new screen follows `CLAUDE.md` "Look at the screen": its Vue component on samp
 
 ## 4. Verify
 
-`mix precommit` is the gate, run once at the end and green before the work is done; the alias in `mix.exs` lists its checks. Something red in it is part of this work, whoever caused it. Its last lines are the contract coverage report: each component and event this feature added has a test that renders or pushes it.
+`bin/gate` checks the change as often as needed: it runs what the diff can break and names every failure at once. `mix precommit` is every check, once, before the merge (section 0). Something red is part of this work, whoever caused it. The last lines of the tests are the contract coverage report: each component and event this feature added has a test that renders or pushes it.
+
+The slow checks, a walk in a browser, a real external system, the release, come after a green gate, on the code that will be merged: a refactoring after them means running them again.
 
 Then look at every screen the feature touched, as `CLAUDE.md` "Look at the screen" says, at desktop size and `--size 390x844`, in each state the feature adds (empty, filled, error, another role). Read each image and the console errors the script prints.
 

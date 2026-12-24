@@ -77,7 +77,7 @@ failing line, and the image workflow is its check once the repository has a remo
 | Client tests | `npx vitest run` | |
 | Client lint catches errors | `npm run lint:all` passes, fails on each planted mistake in B3 | |
 | Architecture checks catch errors | `mix credo --strict` and `mix compile --warnings-as-errors` pass, fail on each planted mistake in B3 | |
-| The gate | `mix precommit` | |
+| The gate | `mix precommit` (every check); `bin/gate --dry` lists the ones a change calls for | |
 | Screenshots | `node bin/shot.mjs / out.png`, and `--as <name>` with authentication | |
 | Development server boot | `mix phx.server`; `curl` on `/` and `/health` | |
 | Release files | in the starter: `rel/`, and `Dockerfile` unless the runtime is native | |

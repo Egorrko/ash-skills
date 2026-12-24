@@ -33,7 +33,7 @@ while read -r f; do
     lib/*/accounts/*|lib/*/accounts.ex) say "access: $f" ;;
     lib/*/checks/*) say "access check: $f" ;;
     priv/repo/migrations/*|priv/resource_snapshots/*) say "schema: $f" ;;
-    .credo.exs|credo/*|.oxlintrc*.json|eslint.config.*|stylelint.config.*|.dependency-cruiser.cjs|knip.ts|tsconfig.json|.sobelow-conf) say "gate: $f" ;;
+    .credo.exs|credo/*|.oxlintrc*.json|eslint.config.*|stylelint.config.*|.dependency-cruiser.cjs|knip.ts|tsconfig.json|.sobelow-conf|bin/gate|bin/test-partitioned) say "gate: $f" ;;
     mix.exs|mix.lock|package.json|package-lock.json|native/*/Cargo.toml) say "dependency: $f" ;;
     config/runtime.exs) say "runtime config: $f" ;;
   esac

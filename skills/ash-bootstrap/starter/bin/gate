@@ -1,0 +1,149 @@
+#!/usr/bin/env node
+// bin/gate: the checks of a change. It looks at what differs from the main branch, runs what that can
+// break side by side, and prints every failure at once, not the first one alone.
+//
+//   bin/gate                  what the change can break, with what is not committed
+//   bin/gate --all            every check: "mix precommit", once, on what goes into the main branch
+//   bin/gate --dry            only says what it would run and why
+//   bin/gate --with sobelow   this step too; several with commas
+//   bin/gate --since HEAD~1   another beginning than the main branch
+//
+// A step runs when a changed file matches its "when". A file that no line of KNOWN knows (a config, a
+// lock, mix.exs, a lint config) runs everything; a new kind of file gets a line here on purpose. It is
+// the script that chooses, not whoever is in a hurry: a wrong choice is mended in the table.
+import { execFileSync, spawn } from "node:child_process"
+import { existsSync, readFileSync, statSync } from "node:fs"
+import { join } from "node:path"
+
+process.chdir(join(import.meta.dirname, ".."))
+const args = process.argv.slice(2)
+const flag = name => (args.includes(name) ? args[args.indexOf(name) + 1] : null)
+const git = (...words) => execFileSync("git", words, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).split("\n").filter(Boolean)
+const has = branch => { try { return git("rev-parse", "--verify", branch).length > 0 } catch { return false } }
+const app = /app: :(\w+)/.exec(readFileSync("mix.exs", "utf8"))[1]
+
+const SERVER = /^(lib|dev|test|credo|priv\/(repo|resource_snapshots|gettext))\//
+const PAGE = /^assets\//
+/** What a compile of the server reads or writes on the page's side: props, events, the typed screens. */
+const CONTRACT = /^assets\/(vue|lib)\//
+const DOCS = /^(docs\/|[^/]*\.md$|LICENSE$|\.claude\/|\.agents\/|\.gitignore$)/
+const SCRIPT = /^(bin|deploy)\//
+const KNOWN = [SERVER, PAGE, DOCS, SCRIPT]
+
+let changed = []
+if (!args.includes("--all")) {
+  // the checkout's own main branch, then the server's: a CI clone may have only that
+  const main = ["main", "master", "origin/HEAD", "origin/main", "origin/master"].find(has)
+  if (!main && !flag("--since")) {
+    console.error("gate: no branch main or master to compare with: --since <commit>, or --all")
+    process.exit(2)
+  }
+  const base = flag("--since") ?? git("merge-base", "HEAD", main)[0]
+  changed = [...new Set([...git("diff", "--name-only", "--no-renames", base), ...git("ls-files", "-o", "--exclude-standard")])]
+  console.log(`gate: ${changed.length} files differ from ${base.slice(0, 8)}`)
+}
+const unknown = changed.find(file => !KNOWN.some(kind => kind.test(file)))
+const all = args.includes("--all") || unknown !== undefined
+const touched = (...kinds) => changed.filter(file => kinds.some(kind => kind.test(file)))
+const scripts = (all ? git("ls-files", "bin") : touched(/^bin\//)).filter(existsSync)
+// the page alone can break the tests of the screens, not those of the domains
+const tests = all || touched(SERVER).length ? "" : ` test/${app}_web`
+
+/** "tell": what it prints is worth reading when it is green too. "after": the steps it waits for; a red one among them leaves it out. Without it a step waits for the compile. */
+const STEPS = [
+  // the only one that changes files, so it goes before whoever reads them
+  { name: "format", after: [], when: [/\.(ex|exs|heex)$/], run: "mix format" },
+  { name: "compile", after: ["format"], when: [SERVER, CONTRACT], run: "mix compile --warnings-as-errors" },
+  // the Ash, Phoenix and LiveVue skills follow the installed versions of the libraries: an update of
+  // a dependency brings its rules. It writes .claude/skills, which no other step reads
+  { name: "skills", when: [], run: "mix usage_rules.sync --yes" },
+  { name: "credo", when: [SERVER], run: "mix credo --strict" },
+  // every confidence; a false positive is skipped in place, with its reason (.sobelow-conf)
+  { name: "sobelow", when: [/^lib\/.*\.(ex|heex)$/], run: "mix sobelow" },
+  { name: "migrations", when: [/^(lib|priv\/(repo|resource_snapshots))\//], run: "mix ash.codegen --check" },
+  // the root layout reads the manifest of the build, so the tests need one
+  { name: "build", when: [SERVER, PAGE], run: "mix assets.build" },
+  { name: "tests", after: ["compile", "build"], when: [SERVER, CONTRACT], run: "bin/test-partitioned" + tests, tell: true },
+  { name: "vue-tsc", when: [PAGE, /^lib\//], run: "npx vue-tsc --noEmit" },
+  { name: "lint", when: [PAGE], run: "npm run -s lint:all" },
+  { name: "vitest", when: [PAGE], run: "npx vitest run" },
+  { name: "scripts", after: [], when: [/^bin\//], run: scripts.map(syntax).join(" && ") || "true" },
+  // of the lock, so only with everything. Hex's own database online; a registry timeout falls back to
+  // the cache that deps.get refreshes, an advisory fails both. An accepted one goes to
+  // hex: [ignore_advisories: [...]] in mix.exs, with the reason it does not reach the app
+  { name: "hex.audit", when: [], run: "mix hex.audit || HEX_OFFLINE=1 mix hex.audit" },
+  // mix_audit's database (mirego/elixir-security-advisories) on top
+  { name: "deps.audit", when: [], run: "mix deps.audit" },
+  { name: "unused", when: [], run: "mix deps.unlock --check-unused" },
+  // names the files near the length limit of Checks.FileLength; never fails
+  { name: "length", when: [SERVER, PAGE], run: `mix ${app}.file_length`, tell: true },
+]
+
+function syntax(file) {
+  const first = readFileSync(file, "utf8").split("\n", 1)[0]
+  if (/bash|\bsh\b/.test(first)) return "bash -n " + file
+  if (/\.m?js$/.test(file)) return "node --check " + file
+  return /node/.test(first) ? "node --check --input-type=module < " + file : "true"
+}
+
+const asked = (flag("--with") ?? "").split(",").filter(Boolean)
+const wrong = asked.filter(name => !STEPS.some(step => step.name === name))
+if (wrong.length) {
+  console.error(`gate: no step ${wrong.join(", ")}; there are ${STEPS.map(step => step.name).join(", ")}`)
+  process.exit(2)
+}
+const chosen = STEPS.flatMap(step => {
+  const why = touched(...step.when)[0] ?? (asked.includes(step.name) ? "asked for" : all ? (unknown ?? "all") : null)
+  return why ? [{ ...step, why }] : []
+})
+if (unknown) console.log(`  everything, for ${unknown}`)
+else if (!all) {
+  for (const { name, why } of chosen) console.log(`  ${name.padEnd(10)} for ${why}`)
+  console.log("  left to mix precommit: " + STEPS.filter(step => !chosen.some(({ name }) => name === step.name)).map(step => step.name).join(", "))
+}
+if (args.includes("--dry")) process.exit(0)
+
+const seconds = since => ((Date.now() - since) / 1000).toFixed(0) + " s"
+const run = ({ name, run: command, tell }) =>
+  new Promise(done => {
+    const since = Date.now()
+    let output = ""
+    const child = spawn("bash", ["-c", command], { env: { ...process.env, MIX_ENV: "test" } })
+    for (const stream of [child.stdout, child.stderr]) stream.on("data", data => (output += data))
+    child.on("close", code => {
+      console.log(`${code === 0 ? "ok  " : "FAIL"} ${name}, ${seconds(since)}`)
+      if (code !== 0) console.log(output.split("\n").map(line => line.slice(0, 300)).slice(-120).join("\n") + `\n     again: MIX_ENV=test ${command}`)
+      else if (tell) {
+        const said = output.split("\n").filter(line => line.trim() && !line.includes("Waiting for lock"))
+        if (said.length) console.log(said.map(line => "     " + line).join("\n"))
+      }
+      done(code === 0)
+    })
+  })
+
+/** The files that differ from the last commit, with the time each was written. */
+const written = () =>
+  new Map(
+    [...git("diff", "--name-only", "HEAD"), ...git("ls-files", "-o", "--exclude-standard")]
+      .filter(file => !file.endsWith("/") && existsSync(file))
+      .map(file => [file, statSync(file).mtimeMs]),
+  )
+
+const earlier = written()
+const began = Date.now()
+const ends = new Map()
+for (const step of chosen) {
+  const before = (step.after ?? ["compile"]).flatMap(name => ends.get(name) ?? [])
+  const go = Promise.all(before).then(green => {
+    if (green.every(Boolean)) return run(step)
+    console.log(`left ${step.name}: what it needs is red`)
+    return false
+  })
+  ends.set(step.name, go)
+}
+const green = (await Promise.all(ends.values())).every(Boolean)
+// format, skills and the generated contract and clients
+const rewritten = [...written()].filter(([file, time]) => earlier.get(file) !== time).map(([file]) => file)
+if (rewritten.length) console.log(`the gate rewrote, commit with the change: ${rewritten.join(", ")}`)
+console.log(`${green ? "green" : "red"}, ${seconds(began)}`)
+process.exit(green ? 0 : 1)

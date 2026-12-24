@@ -84,6 +84,8 @@ if [[ $warm_only == 1 && $hit == 1 ]]; then echo "warm cache $cache_key is alrea
 step "copy starter to $target as $module"
 mkdir -p "$(dirname "$target")"
 cp -a "$STARTER" "$target"
+# left by a mix run inside the starter itself; the cached ones would land inside them
+rm -rf "$target/deps" "$target/_build" "$target/node_modules"
 cp "$SELF_DIR/../templates/claude/CLAUDE.md" "$target/CLAUDE.md"
 cd "$target"
 # Regular files only: sed -i on a symlink (AGENTS.md -> CLAUDE.md) would replace it with a file.

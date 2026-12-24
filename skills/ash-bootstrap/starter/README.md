@@ -19,11 +19,12 @@ runs beside the first. With up installed: `up dev` (`.up.toml`).
 
 ## Check
 
-- `mix precommit`: the gate (compile, format, credo, security audits, client lint and types,
-  vitest, tests). Green gate means done.
+- `bin/gate`: the checks a change can break, side by side; `--dry` says which and why.
+- `mix precommit`: every check (compile, format, credo, security audits, client lint and types,
+  vitest, tests), once before a merge. Green gate means done.
 - `bin/verify`: the gate, the prod build, the release booted against a scratch database until
   `/health` answers 200; `bin/verify --docker` adds the image build.
 - `node bin/shot.mjs <path> out.png`: a screenshot of a page.
 
-Working copies (rift, git worktree) get their own ports and databases through `.rift.toml`
-and `bin/rift-db`; without rift both are inert.
+A `git worktree` becomes a working copy with `bin/copy`: dependencies, build, free ports in `.env`
+and its own databases (`bin/rift-db`). A rift copy gets the same through `.rift.toml`.
