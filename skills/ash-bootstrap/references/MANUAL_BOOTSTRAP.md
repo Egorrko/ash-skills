@@ -20,10 +20,10 @@ Check: `mix compile` and `MIX_ENV=prod mix assets.build` pass, and `grep -rn -e 
 
 ## M2. Project knowledge
 
-After the final dependency is installed, add the `usage_rules` project config from `<skill-dir>/templates/usage_rules.exs` to `mix.exs`, then:
+After the final dependency is installed, add the `usage_rules` project config from `<skill-dir>/templates/usage_rules.exs` to `mix.exs`, make the dependency `only: [:dev, :test]`, then:
 
 ```bash
-mix usage_rules.sync --yes
+MIX_ENV=test mix usage_rules.sync --yes
 ```
 
 The composed skills land in `.claude/skills/`, and no rules file appears: Claude Code reads `CLAUDE.md`, written next.
@@ -71,6 +71,6 @@ The harness in `STACK_POLICY.md`, "Quality harness", installed and proven: each 
    - a mix task: `use Boundary, classify_to: <its domain>`, or `top_level?: true, deps: []` for a tooling one.
 
    The first `mix credo --strict` on generated code: fix each finding, or exclude the generated file in `.credo.exs` with the reason. Check: `mix credo --strict` and `mix compile --warnings-as-errors` pass, and each of these turns one of them red, reverted one by one: `<App>.Repo.all(...)` in a file under `lib/<app>/`, a domain without `use Boundary`, a reference from `lib/<app>/` to `<App>Web.Endpoint`.
-6. **The gate.** The `precommit` alias phx.new wrote becomes, in this order: `"compile --warnings-as-errors"`, `"deps.unlock --unused"`, `"cmd --shell mix hex.audit || HEX_OFFLINE=1 mix hex.audit"`, `"deps.audit"`, `"format"`, `"credo --strict"`, `"sobelow"`, `"assets.build"` while the asset manifest defect in `INSTALLER_DEFECTS.md` reproduces, `"cmd npx vue-tsc --noEmit"`, `"cmd npm run -s lint:all"`, `"cmd npx vitest run"`, `"test"`. `{:sobelow, "~> 0.19", only: [:dev, :test], runtime: false}` and `{:mix_audit, "~> 2.1", only: [:dev, :test], runtime: false}` in deps, `.sobelow-conf` with `exit: "low"`. Check: `mix precommit` exits 0.
+6. **The gate.** The `precommit` alias phx.new wrote becomes, in this order: `"compile --warnings-as-errors"`, `"deps.unlock --unused"`, `"cmd --shell mix hex.audit || HEX_OFFLINE=1 mix hex.audit"`, `"deps.audit"`, `"usage_rules.sync --yes"` (the dependency is `only: [:dev, :test]`), `"format"`, `"credo --strict"`, `"sobelow"`, `"assets.build"` while the asset manifest defect in `INSTALLER_DEFECTS.md` reproduces, `"cmd npx vue-tsc --noEmit"`, `"cmd npm run -s lint:all"`, `"cmd npx vitest run"`, `"test"`. `{:sobelow, "~> 0.19", only: [:dev, :test], runtime: false}` and `{:mix_audit, "~> 2.1", only: [:dev, :test], runtime: false}` in deps, `.sobelow-conf` with `exit: "low"`. Check: `mix precommit` exits 0.
 7. **Eyes.** `npm install -D playwright && npx playwright install chromium`; `<skill-dir>/templates/bin/shot.mjs` to `bin/shot.mjs`. With authentication in `product/access.md`, add the dev-only route `GET /dev/login/:name` under the `dev_routes` scope: it finds or creates the user with that name through the product's own Ash actions, signs them in the way the product's strategy does, and redirects to `return_to`. Check: `node bin/shot.mjs / out.png` and, with authentication, `--as` on a page that shows who is signed in; read both images.
 

@@ -54,7 +54,7 @@ A Deviation that replaces the UI layer leaves the starter: follow `references/MA
 
 ## B2. Project knowledge
 
-`mix usage_rules.sync --yes`: picks up the skills of the packages B1 added.
+`MIX_ENV=test mix usage_rules.sync --yes`: picks up the skills of the packages B1 added. From then on `mix precommit` does it, in the same env.
 
 Fill `CLAUDE.md` (`new-app` put `<skill-dir>/templates/claude/CLAUDE.md` there), every `<...>` filled from the analysis: the glossary from `product/README.md`, the source path for a replatform; the template comment goes. `AGENTS.md` is a symlink to it: edit only `CLAUDE.md`. The starter already has `.claude/hooks/skill-reminder.sh` and `.claude/settings.json`.
 

@@ -82,7 +82,7 @@ server: a session has one for all its subagents, and they would look into the wr
 
 ## Ash
 
-A change of an Ash resource, a LiveView or the LiveVue bridge starts with its skill: `ash-framework`, `phoenix-framework`, `live-vue` (`.claude/skills`, built by `mix usage_rules.sync`).
+A change of an Ash resource, a LiveView or the LiveVue bridge starts with its skill: `ash-framework`, `phoenix-framework`, `live-vue` (`.claude/skills`, built by `mix precommit` from the installed libraries, never edited by hand).
 
 Migrations are generated: `mix ash.codegen <name>` after a resource change, never written
 by hand except for data migrations. Docs: `mix usage_rules.docs Module.fun`,

@@ -89,7 +89,7 @@ defmodule AppTemplate.MixProject do
       {:oban, "~> 2.0"},
       {:oban_web, "~> 2.0"},
       {:ash_oban, "~> 0.10"},
-      {:usage_rules, "~> 1.0", only: [:dev]},
+      {:usage_rules, "~> 1.0", only: [:dev, :test]},
       # the running app for an agent: evaluate code, query the dev database, read the log
       {:tidewave, "~> 0.9", only: :dev},
       {:ash_postgres, "~> 2.0"},
@@ -151,6 +151,9 @@ defmodule AppTemplate.MixProject do
         "cmd --shell mix hex.audit || HEX_OFFLINE=1 mix hex.audit",
         # mix_audit's database (mirego/elixir-security-advisories) on top
         "deps.audit",
+        # the Ash, Phoenix and LiveVue skills follow the installed versions of the libraries:
+        # an update of a dependency brings its rules, commit what changed
+        "usage_rules.sync --yes",
         "format",
         "credo --strict",
         # Phoenix security checks, every confidence: false positives are skipped in place

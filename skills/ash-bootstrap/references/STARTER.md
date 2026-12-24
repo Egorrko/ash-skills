@@ -14,7 +14,7 @@
 - A page opened from another machine by its tailnet name (`*.ts.net`) loads its Vite assets from `VITE_TAILNET_PORT` (`Layouts.asset_url/2`, `vite.config.mjs` `allowedHosts` and `hmr.clientPort`); without the variable it is the local Vite.
 - Dev ports from `PORT` and `VITE_PORT`, so two copies of the project run side by side.
 - The owner's environment, inert without its tools: `.rift.toml` (a rift copy gets its own ports, `npm ci` when the lock moved, its own databases), `bin/rift-db` with `config/database_suffix.exs` (a copy's dev database cloned from a template, its own test database), `.up.toml` (`up dev`, Vite published to the tailnet).
-- `.claude/`: the composed usage_rules skills, the skill-reminder hook and its settings; `.agents/skills` links to `.claude/skills` for agents that read the open skills location (Codex, OpenCode, Gemini CLI).
+- `.claude/`: the composed usage_rules skills (`mix precommit` rebuilds them from the installed versions), the skill-reminder hook and its settings; `.agents/skills` links to `.claude/skills` for agents that read the open skills location (Codex, OpenCode, Gemini CLI).
 - Runtime artefacts for both profiles: `Dockerfile` (Node from its official image, `HEX_HTTP_TIMEOUT`, a check that its ARGs match `mise.toml`), `.dockerignore` and `deploy/swarm/` for a container; `deploy/native/app_template.service` for a release under `systemd --user`. B4 keeps the one `product/architecture.md` names.
 - `bin/verify`: the gate, the prod build, the release booted against a scratch database until `/health` answers 200; `--docker` adds the image build.
 - `README.md`: a short setup and run page, rewritten per project.
@@ -35,6 +35,8 @@ Updated on 2026-12-23 (0.3.0): screens on `ash_live_vue`; ash 3.42.1, ash_phoeni
 Updated on 2026-12-23 (0.3.1): `ash_live_vue` at `d8184d4` (types of embedded documents, `useEdit`, `useNew`, screens that live through an outage, `AshLiveVue.changed`, `Rights`, `Fuzz`) and `tidewave` in dev behind `bin/app`.
 
 Updated on 2026-12-24 (0.3.3): `live_vue` from `Egorrko/live_vue`, branch `next` (`6284a38`), 1.2.3 with fixes that Hex does not have; `live_vue_contract` and `ash_live_vue` at the commits that go with it; tests with `track_client_props`.
+
+Updated on 2026-12-24 (0.3.4): `mix precommit` runs `usage_rules.sync`, so the skills of a project follow its dependencies.
 
 ## Warm cache
 
