@@ -17,6 +17,9 @@ devices reach as `http://<host-ip>:<port>/`:
 
 - `config/prod.exs`: remove `force_ssl`. It redirects every request to https,
   which nothing serves.
+- `.sobelow-conf`: `ignore: ["Config.HTTPS"]`, with the reason in a comment above it.
+  Without `force_ssl` sobelow reports "HTTPS Not Enabled" and fails `mix precommit`.
+  Remove the ignore when the release gets TLS. Check: `mix precommit` passes.
 - `config/runtime.exs`: `url: [host: host, port: <PORT>, scheme: "http"]`.
   `config/prod.exs`: `check_origin: :conn` instead of `true`. The default origin
   check compares the socket origin with `url.host`, so a device that opened the
