@@ -21,11 +21,13 @@ mkdir -p "$out"
 # once, or the parts wait for each other at the lock of the build
 mix compile || exit 1
 
+# not under _build: the path of a Unix socket has at most 108 bytes, a copy with a long name is past it
+tmp=$(mktemp -d)
 pids=()
-trap 'kill "${pids[@]}" 2>/dev/null' EXIT
+trap 'kill "${pids[@]}" 2>/dev/null; rm -rf "$tmp"' EXIT
 for ((i = 1; i <= n; i++)); do
-  mkdir -p "$out/tmp$i"
-  TMPDIR=$out/tmp$i MIX_TEST_PARTITION=$i mix test --partitions "$n" "$@" >"$out/$i.log" 2>&1 &
+  mkdir -p "$tmp/$i"
+  TMPDIR=$tmp/$i MIX_TEST_PARTITION=$i mix test --partitions "$n" "$@" >"$out/$i.log" 2>&1 &
   pids+=($!)
 done
 
