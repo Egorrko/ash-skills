@@ -187,7 +187,8 @@ which it then skips):
 /plugin install ash-skills@ash-skills
 ```
 
-The interview uses a `grilling` skill when the agent has one
+The interview uses a `grilling` skill, and edits of the project's `CLAUDE.md` a
+`writing-for-agents` skill, when the agent has them
 (`npx skills add mattpocock/skills`, or `/plugin install mattpocock-skills@claude-plugins-official`).
 
 Toolchain: git, PostgreSQL (a container is fine:

@@ -14,39 +14,24 @@ or docs/product/, not here.>
 
 ## Done means green
 
-`bin/gate` is the check of a change: it looks at the diff, runs what it can break side by side, says why, and
-prints every failure at once; `--dry` only says, `--with <step>` adds one. Nobody leaves a step out by hand: a
-wrong choice is mended in its table. While working, run less: `mix test <files>`, `npx vitest run <file>`.
-`mix precommit` is the gate with every check (`bin/gate --all`), once per merge: take the main branch into the
-branch, run it there, fix everything red; the main branch takes the result by fast-forward: it is the same code,
-so it is not checked again.
+- While working run your own tests: `mix test <files>`, `npx vitest run <file>`.
+- `bin/gate` checks a change: it takes the steps from the diff, says why and prints every failure at once (`--dry` only says). A wrong choice is mended in its table, for everybody.
+- `mix precommit` is every check, once per merge: take the main branch into the branch, run it there, fix everything red. The main branch takes the result by fast-forward: it is the same code, so it is not checked again.
+- A red check says how to mend the code. An exception in `.credo.exs` is for code that is right as it is, and carries its reason; code squeezed to fit a limit is not mended.
 
-- A screen is `use AshLiveVue`: `data` for what it shows, `act` for what a person does, an Ash
-  action behind each; Vue calls them with `useScreen`. A `handle_event` is only for what is not
-  a record, and its `pushEvent` goes through `useLiveEvents`. `mix compile` names a wrong
-  declaration with its line and the fix. `assets/lib/screens/` is generated and committed.
-- `live_vue_contract` checks props (`defineProps<T>()`), events and the answers of acts between
-  LiveView and Vue: a compile error or a failing test names the component and the key. Fix the
-  side that is wrong; `assets/vue/contract*.json` is generated and committed.
-- Product code reaches the database through Ash actions; `Repo` is called only in the
-  files `.credo.exs` lists with a reason. An Ash call goes with the actor, so the policies
-  decide; `authorize?: false` appears only in the files `.credo.exs` lists with a reason.
-- Each Ash domain declares `use Boundary` with the domains it calls and `exports` an
-  explicit list: its facade and what others use, never `:all`. A new dependency goes
-  into that list on purpose; a cycle means the behavior belongs elsewhere.
-- Client logic that is more than markup goes into a `.ts` module with a vitest test.
-- A file holds at most 600 lines (`Checks.FileLength`; precommit names the ones past 570).
-  A longer one is split by responsibility or listed in the check's `excluded` in
-  `.credo.exs` with the reason; squeezing code to fit the limit is not a fix.
-- External HTTP goes through Req with options from config (`config :<app>, :<name>_req_options`);
-  `config/test.exs` sets `plug: {Req.Test, <Module>}`. Other side effects (shell, OS,
-  bots) sit behind a behaviour chosen in config; tests use an in-memory fake.
-- A test waits for another process with `eventually/2` (`test/support`), never
-  `Process.sleep`.
-- A comment says why the code is so, in words that stay true: no slice numbers, review or
-  audit ids, or sections of a document that will be archived.
-- Code that must not reach the release (dev routes, demo data, dev-only mix tasks) lives
-  in `dev/`.
+## How it is built
+
+The checks hold most of this; know it before you write.
+
+- **A screen** is `use AshLiveVue`: `data` for what it shows, `act` for what a person does, an Ash action behind each; Vue calls them with `useScreen`. A `handle_event` is only for what is not a record, and its `pushEvent` goes through `useLiveEvents`.
+- **LiveView and Vue** share a contract (`live_vue_contract`): fix the side that is wrong. `assets/vue/contract*.json` and `assets/lib/screens/` are generated and committed.
+- **Ash.** Product code reaches the database through Ash actions, with the actor, so the policies decide. A domain lists by name whom it calls and what it exports (`use Boundary`); a cycle means the behavior belongs elsewhere. Migrations are generated, `mix ash.codegen <name>`; by hand only for data.
+- **Client logic** that is more than markup is a `.ts` module with a vitest test.
+- **The outside.** HTTP goes through Req with options from config (`config :<app>, :<name>_req_options`, in `config/test.exs` `plug: {Req.Test, <Module>}`). Shell, OS and bots sit behind a behaviour chosen in config, with an in-memory fake in tests.
+- **A test** waits for another process with `eventually/2` (`test/support`), never `Process.sleep`.
+- **A comment** says why the code is so, in words that stay true when the plan is archived.
+- **`dev/`** holds what must not reach the release: dev routes, demo data, dev-only mix tasks.
+- **Libraries:** `mix usage_rules.docs Module.fun`, `mix usage_rules.search_docs "query" -p package`. Their skills in `.claude/skills` are built by `mix precommit`: a hand edit is lost.
 
 ## Autonomous work
 
@@ -64,51 +49,22 @@ names each hit, and the owner may revert it later.
 
 ## Look at the screen
 
-Screen design happens in the stack: a new screen starts as its Vue component on sample data in
-its own branch, the owner judges it live, then it gets real data. No standalone HTML mockups.
-The owner's mockups (Figma frames, sketches) go to `docs/notes/design/<date>-<screen>` and are
-that screen's reference; a reference is a guide to content and states, and a difference is a
-defect only where the result is worse.
-
-A visual change is checked by its screenshot: `node bin/shot.mjs <path> out.png`, signed
-in: `--as <name>` (dev route `/dev/login/:name`), phone: `--size 390x844`. Read the image
-and the console errors the script prints. Clicks are a separate script beside it.
-A fresh worktree becomes a working copy with `bin/copy`: dependencies, build, ports and databases of its own,
-in seconds. It runs its own server on the ports of its `.env` (`set -a; . ./.env; set +a; mix phx.server`) and
-shoots with `--base http://localhost:<PORT>`.
-
-The running app answers questions the code does not: `bin/app eval '<Elixir>'`, `bin/app sql`,
-`bin/app logs`, `bin/app docs Module.fun/arity`. Look there before guessing why a screen or an
-action misbehaves. It finds the dev server started from its own checkout, so in a copy call the
-copy's `bin/app`; the first line of the answer names the directory. Do not add Tidewave as an MCP
-server: a session has one for all its subagents, and they would look into the wrong copy.
-
-## Ash
-
-A change of an Ash resource, a LiveView or the LiveVue bridge starts with its skill: `ash-framework`, `phoenix-framework`, `live-vue` (`.claude/skills`, built by `mix precommit` from the installed libraries, never edited by hand).
-
-Migrations are generated: `mix ash.codegen <name>` after a resource change, never written
-by hand except for data migrations. Docs: `mix usage_rules.docs Module.fun`,
-`mix usage_rules.search_docs "query" -p package`.
+- A new screen starts as its Vue component on sample data in its own branch, the owner judges it live, then it gets real data.
+- The owner's mockups (Figma frames, sketches) go to `docs/notes/design/<date>-<screen>`: a guide to content and states; a difference is a defect only where the result is worse.
+- A visual change is checked by its screenshot: `node bin/shot.mjs <path> out.png`, signed in `--as <name>`, phone `--size 390x844`. Read the image and the console errors it prints.
+- A fresh worktree becomes a working copy with `bin/copy`: dependencies, build, ports and databases of its own. Start its server on the ports of its `.env`: `set -a; . ./.env; set +a; mix phx.server`.
+- The running app answers what the code does not: `bin/app eval '<Elixir>'`, `bin/app sql`, `bin/app logs`. Look there before guessing why a screen or an action misbehaves. Call the `bin/app` of your own copy; it takes the place of Tidewave's MCP server, which a session shares among all its subagents, whatever copy they are in.
 
 ## Docs
 
-- `docs/product/`: what the product must do. `README.md` is the entry: purpose, glossary,
-  roles, the areas and which file holds what; open only the files the work touches. An
-  owner's decision or a new principle goes into the file it concerns, with its date; a
-  number, a limit or a field lives only in the code.
-- `docs/product/features/<area>.yml`: the work, one entry per feature with its status;
-  a change that adds or changes a feature edits its entry in the same commit.
+- `docs/product/`: what the product must do; `README.md` there says which file holds what, open only those the work touches. An owner's decision or a new principle goes into the file it concerns, with its date; a number, a limit or a field lives only in the code.
+- `docs/product/features/<area>.yml`: a change that adds or changes a feature edits its entry in the same commit.
 - `docs/product/questions.md`: open questions, agent decisions to confirm, owner actions.
-- `docs/product/decisions/NNNN-<slug>.md`: a decision that changes how the code is built (an
-  engine, a model, a contract), with the options and why; `status: proposed` until the
-  owner accepts it; a later one supersedes it, the old one says so.
-- `docs/product/history/`: finished material; not read by default.
-- `docs/BOOTSTRAP_HANDOFF.md`: how the project was created; it does not change.
-- `docs/notes/`: facts found while building (an external API, a measurement, a spike);
-  `docs/notes/design/`: the owner's mockups.
-- Progress is what `features/` and git say; no separate progress reports, no HTML reports.
-  Open GitHub issues hold only the work in progress and its blockers.
+- `docs/product/decisions/NNNN-<slug>.md`: a decision that changes how the code is built, with the options and why; `status: proposed` until the owner accepts it. A later one supersedes it, the old one says so.
+- `docs/notes/`: facts found while building (an external API, a measurement, a spike).
+- `docs/product/history/` and `docs/BOOTSTRAP_HANDOFF.md`: the past, open them only when asked about it.
+- Progress is what `features/` and git say; reports of progress are not written. Open GitHub issues hold only the work in progress and its blockers.
+- This file is read on every turn. A new rule goes to a check, a hook or a setting first; here only what they cannot hold, in one line, and what it replaces goes. Load the `writing-for-agents` skill before editing it, when it is installed.
 <Source product, for a replatform: `<SOURCE_PATH>` is the authority on existing behavior,
  `docs/notes/screens/` holds its screenshots: a guide to content and states, not a pixel
  target.>
