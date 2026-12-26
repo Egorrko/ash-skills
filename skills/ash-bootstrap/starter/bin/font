@@ -1,0 +1,71 @@
+#!/usr/bin/env node
+// bin/font: an open font into the project. The files and the licence are taken once from npm
+// (Fontsource) into assets/fonts, its @font-face into assets/css/fonts, so a page asks no other server.
+//
+//   bin/font                    the fonts that have Cyrillic, by kind; * is variable, every weight in one file
+//   bin/font golos-text         takes one and says what to write in the look
+//   bin/font space-grotesk --any-script   one without Cyrillic, for a product that has none
+import { execFileSync } from "node:child_process"
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+
+process.chdir(join(import.meta.dirname, ".."))
+const args = process.argv.slice(2)
+const id = args.find(word => !word.startsWith("-"))
+if (id) take(id)
+else await list()
+
+async function list() {
+  const fonts = await fetch("https://api.fontsource.org/v1/fonts?subsets=cyrillic").then(answer => answer.json()).catch(error => stop(`The list does not open (${error.cause?.code ?? error.message}). It is at https://fontsource.org/?subsets=cyrillic`))
+  // the Chinese, Japanese and Korean ones are megabytes
+  const kinds = Object.groupBy(fonts.filter(font => font.type === "google" && !/-(hk|jp|kr|sc|tc)$/.test(font.id)), font => font.category)
+  for (const [kind, some] of Object.entries(kinds)) console.log(`${kind}: ${some.map(font => font.id + (font.variable ? "*" : "")).join(" ")}\n`)
+}
+
+function take(name) {
+  if (!/^[a-z0-9-]+$/.test(name)) stop(`"${name}" is not a name of the list: small letters and hyphens, golos-text`)
+  const temp = mkdtempSync(join(tmpdir(), "font-"))
+  try {
+    const from = fetched(temp, "@fontsource-variable/" + name) ?? fetched(temp, "@fontsource/" + name) ?? stop(`npm has no font ${name}, or does not answer. bin/font lists the names`)
+    // a variable font is one sheet; another has a sheet for each weight
+    const sheets = readdirSync(from).filter(file => /^[4-7]00\.css$/.test(file))
+    const css = (sheets.length > 0 ? sheets : ["index.css"]).map(file => readFileSync(join(from, file), "utf8").trim()).join("\n\n")
+    if (!css.includes("-cyrillic-") && !args.includes("--any-script")) stop(`${name} has no Cyrillic: a Russian text would fall to a font of the system. bin/font lists those that have it; --any-script takes it all the same`)
+    const family = /font-family: ['"]([^'"]+?)(?: Variable)?['"]/.exec(css)[1]
+    const licence = existsSync(join(from, "LICENSE")) ? "LICENSE" : stop(`${name} comes without its licence: take another`)
+    mkdirSync("assets/css/fonts", { recursive: true })
+    const files = [...new Set([...css.matchAll(/files\/([\w.-]+\.woff2)/g)].map(([, file]) => file))]
+    for (const file of files) copyFileSync(join(from, "files", file), join("assets/fonts", file))
+    copyFileSync(join(from, licence), `assets/fonts/${name}-LICENSE.txt`)
+    const faces = css
+      .replace(/font-family: [^;]+;/g, `font-family: "${family}";`)
+      .replace(/src: url\(\.\/files\/([\w.-]+\.woff2)\)[^;]*;/g, 'src: url("../../fonts/$1") format("woff2");')
+    writeFileSync(`assets/css/fonts/${name}.css`, `/* ${family}: the licence is assets/fonts/${name}-LICENSE.txt */\n\n${faces}\n`)
+    const weights = [...new Set([...css.matchAll(/font-weight: ([^;]+);/g)].map(([, weight]) => weight))].join(", ")
+    console.log(`${family}, weights ${weights}, ${files.length} files. In the look:
+
+  @import "../fonts/${name}.css";     first in the file
+  --font-sans: "${family}", system-ui, sans-serif;     the text
+  --heading-font: "${family}", system-ui, sans-serif;  or the headings`)
+  } finally {
+    rmSync(temp, { recursive: true, force: true })
+  }
+}
+
+/** The package unpacked, or nothing when npm has none of the name. */
+function fetched(temp, name) {
+  try {
+    const [{ filename }] = JSON.parse(execFileSync("npm", ["pack", name, "--json", "--pack-destination", temp], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }))
+    const into = mkdtempSync(join(temp, "of-"))
+    execFileSync("tar", ["xzf", join(temp, filename), "-C", into])
+    return join(into, "package")
+  } catch {
+    return null
+  }
+}
+
+function stop(words) {
+  console.error(words)
+  process.exit(1)
+}

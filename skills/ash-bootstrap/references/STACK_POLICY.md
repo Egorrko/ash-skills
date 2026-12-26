@@ -54,8 +54,9 @@ animation, `echarts` with `vue-echarts` for charts.
 - One design kit, described in `docs/ui.md` of the target. The names stay those of
   Tailwind and shadcn, which a model knows; the values are tokens, a file per
   look. What a screen kept mending by hand (the height under a finger, the colour
-  of an error) is inside the part, and the lint refuses it on the screen. A brand
-  is a change of a look's values, not of the markup.
+  of an error) is inside the part, and the lint refuses it on the screen. Every
+  product has a look of its own, made from an idea of that product; it changes the
+  values, the shape of the parts included, and never the markup.
 - shadcn-vue is a base, not a ceiling. Reach for Reka UI directly when a behavior
   has no generated primitive, and write product components freely.
 - One component library. Phoenix-side component packages target LiveView
@@ -211,7 +212,7 @@ script can detect becomes a check.
   brackets; `vue/no-restricted-syntax` for bare `button`, `input`, `textarea`,
   `select`, `dialog` and for spacing outside the short row of steps. Every message
   names what to write instead. Vitest holds the rest: 4.5 to 1 for each text on its
-  ground in every look and theme, a `.sample.ts` for every screen, every part on
+  ground in every look and theme, a look of the product's own, a `.sample.ts` for every screen, every part on
   `/dev/ui`, no height or white text of the CLI's left in a part.
 - **Architecture checks.** `credo --strict` with the project checks in
   `templates/credo/checks/`: `Repo` called only from the files `.credo.exs`

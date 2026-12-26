@@ -51,8 +51,8 @@ const charts = ["bg-chart-1", "bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-char
   <div class="min-w-0 space-y-12">
     <section id="text" class="space-y-4">
       <h2 class="text-sm text-muted-foreground">Text and colours</h2>
-      <p class="text-4xl font-bold">Heading 1, 2, 3</p>
-      <p class="text-2xl font-semibold">Съешь ещё этих булок</p>
+      <h3 class="text-4xl font-bold">Heading 1, 2, 3</h3>
+      <h3 class="text-2xl font-semibold">Съешь ещё этих булок</h3>
       <p class="text-lg font-semibold">Lead text, text-lg</p>
       <p>Body text: the quick brown fox jumps over the lazy dog, 1 250 ₽.</p>
       <p class="text-sm">Small text, text-sm. <span class="text-muted-foreground">Muted text beside it.</span></p>

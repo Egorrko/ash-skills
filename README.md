@@ -139,7 +139,8 @@ written, `bin/gate` looks at the diff and runs only what it can break, and says 
 - **Typed client**: strict TypeScript, `vue-tsc` and vitest.
 - **Client lint**: oxlint (plain and type-aware), ESLint for Vue templates and
   accessibility, Stylelint, knip, dependency-cruiser.
-- **Design kit**: shadcn-vue parts with a finger's height inside, two looks, a lint that
+- **Design kit**: shadcn-vue parts with a finger's height inside, a look of the product's own
+  made from an idea (`bin/font` brings the letters), a lint that
   names the replacement for a class or an element outside the kit, a contrast test, and
   `/dev/ui` with every part and every screen on its sample.
 - **Security**: sobelow, `mix hex.audit`, `mix deps.audit`, a CSP with nonces.

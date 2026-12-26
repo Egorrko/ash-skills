@@ -47,4 +47,17 @@
     color: var(--foreground);
     font-family: var(--font-sans);
   }
+
+  /* a heading: a screen writes its size, and whatever weight it writes, the look decides */
+  h1, h2, h3, [data-slot=empty-title] {
+    --font-weight-medium: var(--heading-weight);
+    --font-weight-semibold: var(--heading-weight);
+    --font-weight-bold: var(--heading-weight);
+    --tracking-tight: var(--heading-tracking);
+
+    font-family: var(--heading-font);
+    font-weight: var(--heading-weight);
+    letter-spacing: var(--heading-tracking);
+    text-transform: var(--heading-case);
+  }
 }
