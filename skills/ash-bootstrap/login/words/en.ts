@@ -5,7 +5,8 @@ export const words = {
   password: "Password",
   wrong: "Wrong email or password.",
   changed: "The password is changed. Sign in with the new one.",
-  short: "At least 8 characters.",
+  passwordRule: "8 to 72 characters. One outside the English alphabet counts as two or more.",
+  tooMany: "Too many attempts. Try again in 15 minutes.",
   failed: "It did not work. Try again.",
   signOut: "Sign out",
   changePassword: "Change password",
@@ -18,6 +19,7 @@ export const words = {
   haveAccount: "Already have an account?",
   again: "Password again",
   differs: "The passwords differ.",
+  badEmail: "An email has only English letters, digits and signs.",
   taken: "There is an account with this email.",
   // [/open]
 }

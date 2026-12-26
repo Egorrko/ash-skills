@@ -41,7 +41,7 @@ defmodule AppTemplateWeb.LoginTest do
     for email <- [@email, "nobody@example.com"] do
       conn = enter(conn, "wrong", %{"user" => %{"email" => email, "password" => "wrong"}})
       assert redirected_to(conn) == "/sign-in"
-      assert %{"refused" => true, "email" => ^email} = props(conn, "/sign-in", "SignIn")
+      assert %{"refused" => "password", "email" => ^email} = props(conn, "/sign-in", "SignIn")
       assert redirected_to(get(conn, "/account")) =~ "/sign-in"
     end
   end
@@ -112,7 +112,9 @@ defmodule AppTemplateWeb.LoginTest do
 
   test "a refused registration names the field", %{conn: conn} do
     for {email, password, again, field} <- [
-          {@email, "a-password", "a-password", "email"},
+          {@email, "a-password", "a-password", "taken"},
+          {"анна@example.com", "a-password", "a-password", "email"},
+          {"new@example.com", String.duplicate("я", 37), String.duplicate("я", 37), "password"},
           {"new@example.com", "short", "short", "password"},
           {"new@example.com", "a-password", "b-password", "password_confirmation"}
         ] do

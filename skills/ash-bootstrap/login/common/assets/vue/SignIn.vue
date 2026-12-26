@@ -8,7 +8,8 @@ import { words } from "./login-words"
 defineProps<{
   /** What was typed before the refusal. */
   email: string
-  refused: boolean
+  /** Why it was refused: "too_many", anything else is a wrong email or password. */
+  refused: string | null
   /** The password has just been changed. */
   changed: boolean
   /** The page that was asked for. */
@@ -27,10 +28,10 @@ defineProps<{
         <FieldLabel for="email">{{ words.email }}</FieldLabel>
         <Input id="email" name="user[email]" type="email" autocomplete="username" required :default-value="email" />
       </Field>
-      <Field :data-invalid="refused">
+      <Field :data-invalid="!!refused">
         <FieldLabel for="password">{{ words.password }}</FieldLabel>
-        <Input id="password" name="user[password]" type="password" autocomplete="current-password" required :aria-invalid="refused" aria-describedby="password-error" />
-        <FieldError v-if="refused" id="password-error">{{ words.wrong }}</FieldError>
+        <Input id="password" name="user[password]" type="password" autocomplete="current-password" required :aria-invalid="!!refused" aria-describedby="password-error" />
+        <FieldError v-if="refused" id="password-error">{{ refused === "too_many" ? words.tooMany : words.wrong }}</FieldError>
       </Field>
       <Button type="submit" class="w-full">{{ words.signIn }}</Button>
     </PostForm>

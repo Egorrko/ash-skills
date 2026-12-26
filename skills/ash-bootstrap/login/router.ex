@@ -1,5 +1,5 @@
   scope "/", AppTemplateWeb do
-    pipe_through :browser
+    pipe_through [:browser, AppTemplateWeb.PasswordForm]
 
     auth_routes AuthController, AppTemplate.Accounts.User, path: "/auth"
     post "/sign-out", AuthController, :sign_out

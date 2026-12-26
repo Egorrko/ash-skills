@@ -96,8 +96,23 @@ const edits = [
   ["config/config.exs", /ash_domains: \[/, { after: `${module}.Accounts, ` }, `${module}.Accounts`],
   ["config/config.exs", /"Ash\.Resource": \[\s*section_order: \[/, { after: "\n        :authentication,\n        :token," }, ":authentication,"],
   ["config/test.exs", /import Config\n/, { after: "\n# a slow hash protects a real password; the tests make many\nconfig :bcrypt_elixir, log_rounds: 4\n" }, ":bcrypt_elixir"],
+  // the filter of Phoenix looks for "password" alone, by case: currentPassword was in the log
+  ["config/config.exs", /config :phoenix, :json_library, Jason\n/, { after: `
+# The parameters that the log hides, by a part of the name and by case: "currentPassword" too
+config :phoenix, :filter_parameters, ["password", "Password", "token", "secret"]
+` }, ":filter_parameters"],
+  ["config/runtime.exs", new RegExp(`  config :${app}, :dns_cluster_query, [^\\n]*\\n`), { after: `
+  # the proxies in front: what they say of an address is believed (${module}Web.PasswordForm)
+  config :${app}, :proxy_hops, String.to_integer(System.get_env("PROXY_HOPS", "0"))
+` }, ":proxy_hops"],
+  [".env.example", /# POOL_SIZE=10\n/, { before: `# how many proxies stand in front, 1 for Traefik or nginx alone; the port is then closed to all but the
+# proxy. With 0 behind a proxy everybody shares one address, and one stranger uses up the sign-ins of all
+# PROXY_HOPS=0
+` }, "PROXY_HOPS"],
   [`lib/${app}/repo.ex`, /def installed_extensions do[^[]*\[/, { after: '"citext", ' }, '"citext"'],
-  [`lib/${app}/application.ex`, new RegExp(`      ${module}Web\\.Endpoint\\n`), { before: `      # deletes the sessions that have ended
+  [`lib/${app}/application.ex`, new RegExp(`      ${module}Web\\.Endpoint\\n`), { before: `      # counts the attempts to sign in
+      ${module}.Accounts.Attempts,
+      # deletes the sessions that have ended
       {AshAuthentication.Supervisor, otp_app: :${app}},
 ` }, "AshAuthentication.Supervisor"],
   [`lib/${app}/release.ex`, /  defp repos do\n/, { before: own(readFileSync(join(source, "release.ex"), "utf8")) }, "def give_password("],
@@ -109,6 +124,10 @@ const edits = [
   [`lib/${app}_web/router.ex`, new RegExp(`(?:  #[^\\n]*\\n)*  if Application\\.compile_env\\(:${app}, :dev_routes\\) do\\n`), { before: own(readFileSync(join(source, "router.ex"), "utf8")) }, "AuthController"],
   [`lib/${app}_web/router.ex`, new RegExp(`      get "/ui", ${module}Web\\.UiController, :show\\n`), { before: `      get "/login/:name", ${module}Web.DevLoginController, :show\n` }, "DevLoginController"],
   ["test/support/conn_case.ex", new RegExp(`      import ${module}Web\\.ConnCase\\n`), { after: `      import ${module}Web.SignIn\n` }, `${module}Web.SignIn\n`],
+  ["test/support/conn_case.ex", /    \{:ok, conn: Phoenix\.ConnTest\.build_conn\(\)\}\n/, { instead: `    # an address of its own for every test: the attempts to sign in are counted by it
+    address = {10, :rand.uniform(255), :rand.uniform(255), :rand.uniform(255)}
+    {:ok, conn: %{Phoenix.ConnTest.build_conn() | remote_ip: address}}
+` }, "remote_ip:"],
 ]
 if (options["--lang"]) edits.push([layout, /<html lang="[^"]*"/, { instead: `<html lang="${lang}"` }, `<html lang="${lang}"`])
 
@@ -172,6 +191,9 @@ ${registration === "open" ? "  or the page  /register, open to anybody" : "Nobod
 Pages: /sign-in${registration === "open" ? ", /register" : ""}, /account (another password, sign out). Link /account from your screens.
 A screen that needs a person goes into the scope of :signed_in in lib/${app}_web/router.ex;
 in a test it is opened by sign_in(conn, "anna").
+Attempts are limited by address. Behind a proxy set PROXY_HOPS (.env.example), or all its visitors are one address.${registration === "open" ? `
+An email is not confirmed: anybody registers with that of another, and /register tells whether an email is taken.
+Give no rights by an email (an admin by address, a company by domain) until a letter confirms it.` : ""}
 Every word is in assets/vue/login-words.ts${hasWords ? "" : `: there is no "${lang}" set, it is English, translate it`}.
 In dev http://localhost:${port}/dev/login/anna is signed in as anna@example.com, and so are bin/walk and bin/shot.mjs --as anna.
 A server that runs has to be started again. Then: mix precommit, commit.`)

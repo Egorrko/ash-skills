@@ -9,16 +9,15 @@ import { words } from "./login-words"
 const props = defineProps<{
   /** What was typed before the refusal. */
   email: string
-  /** The field that was refused, "form" when it is none of them. */
+  /** The field that was refused, "taken" and "too_many" by their names, "form" when it is none of them. */
   refused: string | null
   /** The page that was asked for. */
   back: string
 }>()
 
-// the browser asks for an email and for the length by itself, so of an email only this is left
 const errors = computed(() => ({
-  email: props.refused === "email" ? words.taken : null,
-  password: props.refused === "password" ? words.short : null,
+  email: props.refused === "taken" ? words.taken : props.refused === "email" ? words.badEmail : null,
+  password: props.refused === "password" ? words.passwordRule : null,
   again: props.refused === "password_confirmation" ? words.differs : null,
 }))
 const other = computed(() => props.refused && !Object.values(errors.value).some(Boolean))
@@ -39,14 +38,14 @@ const other = computed(() => props.refused && !Object.values(errors.value).some(
         <FieldLabel for="password">{{ words.password }}</FieldLabel>
         <Input id="password" name="user[password]" type="password" autocomplete="new-password" required minlength="8" :aria-invalid="!!errors.password" aria-describedby="password-error" />
         <FieldError v-if="errors.password" id="password-error">{{ errors.password }}</FieldError>
-        <FieldDescription v-else>{{ words.short }}</FieldDescription>
+        <FieldDescription v-else>{{ words.passwordRule }}</FieldDescription>
       </Field>
       <Field :data-invalid="!!errors.again">
         <FieldLabel for="again">{{ words.again }}</FieldLabel>
         <Input id="again" name="user[password_confirmation]" type="password" autocomplete="new-password" required minlength="8" :aria-invalid="!!errors.again" aria-describedby="again-error" />
         <FieldError v-if="errors.again" id="again-error">{{ errors.again }}</FieldError>
       </Field>
-      <p v-if="other" role="alert" class="text-sm text-destructive">{{ words.failed }}</p>
+      <p v-if="other" role="alert" class="text-sm text-destructive">{{ refused === "too_many" ? words.tooMany : words.failed }}</p>
       <Button type="submit" class="w-full">{{ words.register }}</Button>
     </PostForm>
 

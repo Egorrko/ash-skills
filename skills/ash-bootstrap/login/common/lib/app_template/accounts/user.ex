@@ -15,6 +15,8 @@ defmodule AppTemplate.Accounts.User do
     authorizers: [Ash.Policy.Authorizer],
     extensions: [AshAuthentication]
 
+  alias AppTemplate.Accounts.Attempts
+
   authentication do
     add_ons do
       # a changed password ends every session of the person
@@ -74,8 +76,14 @@ defmodule AppTemplate.Accounts.User do
       argument :current_password, :string, allow_nil?: false, sensitive?: true
       argument :password, :string, allow_nil?: false, sensitive?: true, constraints: [min_length: 8]
 
+      # counted before bcrypt, and every change, the good ones too: nobody needs ten in 15 minutes
+      change before_action(&count_change/2)
+      # of two changes at once the second is checked against the password of the first
+      change get_and_lock_for_update()
+
       validate {AshAuthentication.Strategy.Password.PasswordValidation,
-                strategy_name: :password, password_argument: :current_password}
+                strategy_name: :password, password_argument: :current_password},
+               before_action?: true
 
       change {AshAuthentication.Strategy.Password.HashPasswordChange, strategy_name: :password}
     end
@@ -92,13 +100,18 @@ defmodule AppTemplate.Accounts.User do
     end
   end
 
+  validations do
+    validate AppTemplate.Accounts.PasswordSize
+  end
+
   attributes do
     uuid_primary_key :id
 
     attribute :email, :ci_string do
       allow_nil? false
       public? true
-      constraints match: {Spark.Regex, :cache, ["^[^\\s@]+@[^\\s@]+$", ""]}
+      # ASCII, as a browser sends it: no invisible letters and no Cyrillic "a" for a Latin one
+      constraints max_length: 254, match: {Spark.Regex, :cache, ["^[!-?A-~]+@[!-?A-~]+$", ""]}
     end
 
     attribute :hashed_password, :string do
@@ -109,5 +122,11 @@ defmodule AppTemplate.Accounts.User do
 
   identities do
     identity :unique_email, [:email]
+  end
+
+  defp count_change(changeset, _context) do
+    if Attempts.take([{{:change_password, changeset.data.id}, 10}]),
+      do: changeset,
+      else: Ash.Changeset.add_error(changeset, AshLiveVue.Refusal.new(:too_many, "Too many attempts"))
   end
 end

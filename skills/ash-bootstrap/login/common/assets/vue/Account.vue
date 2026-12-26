@@ -20,8 +20,8 @@ async function save() {
 
 // the server answers in the words of Ash, the page in its own
 const errors = computed(() => ({
-  current: refused.value?.field === "currentPassword" ? words.wrongPassword : null,
-  password: refused.value?.field === "password" ? words.short : null,
+  current: refused.value?.field === "currentPassword" ? words.wrongPassword : refused.value?.code === "too_many" ? words.tooMany : null,
+  password: refused.value?.field === "password" ? words.passwordRule : null,
 }))
 const other = computed(() => refused.value && !errors.value.current && !errors.value.password)
 </script>
@@ -48,7 +48,7 @@ const other = computed(() => refused.value && !errors.value.current && !errors.v
         <FieldLabel for="password">{{ words.newPassword }}</FieldLabel>
         <Input id="password" v-model="draft.password" type="password" autocomplete="new-password" required minlength="8" :aria-invalid="!!errors.password" aria-describedby="password-error" />
         <FieldError v-if="errors.password" id="password-error">{{ errors.password }}</FieldError>
-        <FieldDescription v-else>{{ words.short }}</FieldDescription>
+        <FieldDescription v-else>{{ words.passwordRule }}</FieldDescription>
       </Field>
       <p v-if="other" role="alert" class="text-sm text-destructive">{{ words.failed }}</p>
       <Button type="submit" :disabled="pending.change_password">{{ words.changePassword }}</Button>

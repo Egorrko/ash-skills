@@ -22,6 +22,8 @@ defmodule AppTemplateWeb.AccountLive do
 
   defp user(user), do: %{id: user.id, email: to_string(user.email)}
 
-  defp sign_in_again(_answer, socket),
-    do: socket |> put_flash("changed", "yes") |> redirect(to: ~p"/sign-in")
+  defp sign_in_again(_answer, socket) do
+    AppTemplateWeb.UserAuth.sessions_ended(socket.assigns.current_user)
+    socket |> put_flash("changed", "yes") |> redirect(to: ~p"/sign-in")
+  end
 end

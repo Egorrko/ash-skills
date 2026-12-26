@@ -3,6 +3,9 @@ defmodule AppTemplateWeb.UserAuth do
   Which pages need a person. A page behind the sign-in stands in the router in the scope of
   `:signed_in`: the plug stops the request and remembers where it was going, `on_mount` stops the
   socket, which comes without the plugs. The person is `@current_user`, the actor of every action.
+
+  An open page outlives the request that let it in, so it asks whether its session still lives: when
+  `sessions_ended/1` says so, and every 30 seconds for what ended past the pages.
   """
   @behaviour Plug
 
@@ -10,7 +13,10 @@ defmodule AppTemplateWeb.UserAuth do
 
   import Phoenix.Controller, only: [current_path: 1, redirect: 2]
 
+  alias AppTemplate.Accounts
   alias Phoenix.LiveView
+
+  @check_every to_timeout(second: 30)
 
   @impl Plug
   def init(opts), do: opts
@@ -24,10 +30,14 @@ defmodule AppTemplateWeb.UserAuth do
     conn |> redirect(to: ~p"/sign-in?#{params}") |> Plug.Conn.halt()
   end
 
-  def on_mount(:signed_in, _params, _session, socket) do
-    if socket.assigns.current_user,
-      do: {:cont, socket},
-      else: {:halt, LiveView.redirect(socket, to: ~p"/sign-in")}
+  def on_mount(:signed_in, _params, session, socket) do
+    user = socket.assigns.current_user
+
+    cond do
+      user == nil -> {:halt, LiveView.redirect(socket, to: ~p"/sign-in")}
+      LiveView.connected?(socket) -> {:cont, watch(socket, user, session["user_token"])}
+      true -> {:cont, socket}
+    end
   end
 
   def on_mount(:signed_out, params, _session, socket) do
@@ -36,9 +46,29 @@ defmodule AppTemplateWeb.UserAuth do
       else: {:cont, socket}
   end
 
+  @doc "Some sessions of this person have ended: the open pages of those go to the sign-in now."
+  def sessions_ended(user),
+    do: Phoenix.PubSub.broadcast(AppTemplate.PubSub, "sessions:#{user.id}", :check_session)
+
+  defp watch(socket, user, token) do
+    Phoenix.PubSub.subscribe(AppTemplate.PubSub, "sessions:#{user.id}")
+    :timer.send_interval(@check_every, :check_session)
+
+    LiveView.attach_hook(socket, :session, :handle_info, fn
+      :check_session, socket ->
+        if Accounts.session_ended?(token),
+          do: {:halt, LiveView.redirect(socket, to: ~p"/sign-in")},
+          else: {:halt, socket}
+
+      _message, socket ->
+        {:cont, socket}
+    end)
+  end
+
   @doc "Where a person goes after the sign-in: the page they asked for, of this site only."
   def return_to(%{"return_to" => "/" <> rest = path}) do
-    if String.starts_with?(rest, ["/", "\\"]) or path =~ ~r/[[:cntrl:]]/, do: ~p"/", else: path
+    # a browser reads "\" as "/", and Phoenix raises on it anywhere in the path
+    if String.starts_with?(rest, "/") or path =~ ~r/[[:cntrl:]\\]/, do: ~p"/", else: path
   end
 
   def return_to(_params), do: ~p"/"

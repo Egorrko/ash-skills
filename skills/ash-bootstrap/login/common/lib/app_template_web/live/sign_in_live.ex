@@ -14,7 +14,7 @@ defmodule AppTemplateWeb.SignInLive do
     <Layouts.app flash={@flash}>
       <.vue
         email={@flash["email"] || ""}
-        refused={@flash["refused"] != nil}
+        refused={@flash["refused"]}
         changed={@flash["changed"] != nil}
         back={@back}
         v-component="SignIn"

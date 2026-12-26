@@ -1,7 +1,9 @@
 defmodule AppTemplate.Accounts.Token do
   @moduledoc """
-  The sessions: a session holds a token, and one that is not in this table opens nothing. So a
-  sign-out or a changed password ends a session at once, whatever cookie the browser keeps.
+  The sessions: a session holds a token, and one that is not in this table opens nothing. So after a
+  sign-out or a changed password no request passes, whatever cookie the browser keeps. A page that is
+  open already is sent away by `AppTemplateWeb.UserAuth`: at once, or within 30 seconds when the
+  session was ended past the pages (`AppTemplate.Release.give_password/1`).
   """
   use Ash.Resource,
     otp_app: :app_template,
