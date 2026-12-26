@@ -39,7 +39,9 @@ defmodule Checks.FileLength do
         ctx = Context.build(source_file, params, __MODULE__)
 
         format_issue(ctx,
-          message: "#{lines} lines, the limit is #{max}: split it by responsibility.",
+          message:
+            "#{lines} lines, the limit is #{max}: split it by responsibility, or list it in excluded: of " <>
+              ".credo.exs with the reason. Squeezing the code to fit is not a split.",
           line_no: 1
         )
       end
