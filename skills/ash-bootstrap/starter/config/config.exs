@@ -96,7 +96,7 @@ config :app_template, AppTemplateWeb.Endpoint,
   pubsub_server: AppTemplate.PubSub,
   # a screen idle 3 s (not 15) sheds the garbage of its last burst: a mount that loads a
   # page of data leaves a heap many times its assigns until the process hibernates
-  live_view: [signing_salt: "gWxhKwT0", hibernate_after: 3_000]
+  live_view: [signing_salt: "5QvN2Odi", hibernate_after: 3_000]
 
 # Content-Security-Policy of every page (AppTemplateWeb.CSP); dev.exs reports instead of
 # blocking and adds the Vite dev server
@@ -115,10 +115,10 @@ config :logger, :default_formatter,
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason
 
-# screens whose events are Ash actions (use AshLiveVue)
 # The look of the project: a file of assets/css/looks (docs/ui.md). In dev `?look=<name>` tries another.
 config :app_template, look: "workbench"
 
+# screens whose events are Ash actions (use AshLiveVue)
 config :ash_live_vue, pubsub: AppTemplate.PubSub, repo: AppTemplate.Repo
 
 config :live_vue_contract,
