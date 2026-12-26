@@ -22,7 +22,7 @@ Any stack looks good on day one. So we took the small app above and gave it the 
 > changes nothing. A waiter can cancel an order, but only while it is still cooking, even if the cook presses Ready at the
 > same moment. And I want to see who did what on each order, and when.
 
-An agent built it. The commit, counted by `git`:
+Claude Opus 5.6 built it in 16 minutes. The commit, counted by `git`:
 
 | | Files | Lines added |
 |---|---|---|
