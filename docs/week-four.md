@@ -7,7 +7,7 @@ with the same request on your stack.
 > changes nothing. A waiter can cancel an order, but only while it is still cooking, even if the cook presses Ready at the
 > same moment. And I want to see who did what on each order, and when.
 
-It was written by an agent (Claude Opus 5.6) on top of the app from the README, after the rights test was added to it, and passed `mix precommit`.
+It was written by an agent (Claude Opus 5.6, 10 minutes from the request to the commit) on top of the app from the README, after the rights test was added to it, and passed `mix precommit`.
 
 ## Every file of the commit
 
