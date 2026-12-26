@@ -1,0 +1,304 @@
+#!/usr/bin/env node
+// bin/walk: what is wrong on a page and only a browser sees. It opens /dev/ui, every screen on every
+// state of its sample and the project's own pages that need nothing in their address; each on a desk
+// and in a hand, light and dark. It says what is wider than the screen, which text is cut or runs out
+// of its box, what is too small for a finger, what axe finds, what the console says.
+//
+//   bin/walk                    all of it; the dev server runs
+//   bin/walk /orders/1 /orders  only these, as a page with a parameter
+//   bin/walk --as alice         signed in through /dev/login/:name
+//   bin/walk --base http://localhost:4001
+//
+// There is no list to keep: the samples come from /dev/ui, the pages from the router (/dev/ui/pages).
+// Exit 1: something was found. Exit 2: there was nothing to walk.
+import { readFileSync, utimesSync } from "node:fs"
+import { createRequire } from "node:module"
+import { join } from "node:path"
+import { chromium } from "playwright"
+
+process.chdir(join(import.meta.dirname, ".."))
+const flags = { "--as": null, "--base": null }
+const asked = []
+for (let args = process.argv.slice(2); args.length > 0; ) {
+  const word = args.shift()
+  if (word in flags && args.length > 0) flags[word] = args.shift()
+  else if (word.startsWith("/")) asked.push(word)
+  else stop("usage: bin/walk [/path ...] [--as name] [--base URL]")
+}
+try { process.loadEnvFile() } catch { /* the main checkout has no .env */ }
+const base = flags["--base"] ?? process.env.BASE ?? `http://localhost:${process.env.PORT ?? "4000"}`
+
+const SIZES = [
+  { size: "1440x900", viewport: { width: 1440, height: 900 } },
+  { size: "390x844", viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
+]
+const THEMES = ["light", "dark"]
+const AT_ONCE = 6
+/** Of one kind on one page; the rest is a number. */
+const SHOWN = 5
+/** The dev server's own helpers, not the project's errors. */
+const NOISE = /tidewave|live_debugger|live_reload|\[vite\]|favicon/i
+/** Opening it would end the session of the walk. */
+const SIGN_OUT = /(sign|log)[-_]?out/
+const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8")
+
+const started = Date.now()
+const answer = await fetch(base + "/dev/ui/pages").catch(() => null)
+if (!answer) stop(`No server at ${base}. Start it: mix phx.server (a copy, on its own ports: set -a; . ./.env; set +a; mix phx.server)`)
+if (!answer.ok) {
+  // the page of Phoenix's debugger names the error in its title
+  const why = /<title>([^<]+)/.exec(await answer.text())?.[1].trim() ?? answer.status
+  stop(`${base}/dev/ui/pages does not answer: ${why}. Is it the dev server of this project, do its code and migrations pass?`)
+}
+const own = (await answer.json()).filter(path => !SIGN_OUT.test(path))
+
+// Tailwind reads a file made after the server started only when the stylesheet is built again, and
+// until then a new screen is drawn without the classes that it alone uses
+utimesSync("assets/css/app.css", new Date(), new Date())
+await new Promise(done => setTimeout(done, 500))
+
+const browser = await chromium.launch()
+const contexts = await Promise.all(SIZES.map(async ({ size, ...options }) => {
+  const context = await browser.newContext({ ...options, reducedMotion: "reduce" })
+  // /dev/ui shows the samples in frames; here each is a page of its own
+  await context.route(url => url.pathname === "/dev/ui", route =>
+    route.request().frame().parentFrame() ? route.fulfill({ contentType: "text/html", body: "" }) : route.continue())
+  if (flags["--as"]) {
+    const entered = await context.request.get(`${base}/dev/login/${encodeURIComponent(flags["--as"])}?return_to=/`)
+    if (!entered.ok()) stop(`/dev/login/${flags["--as"]} answers ${entered.status()}: nobody is signed in`)
+  }
+  return { size, context }
+}))
+
+const pages = asked.length > 0 ? asked : [...new Set([...own, ...(await samples())])]
+const found = []
+const elsewhere = new Map()
+const walked = new Set()
+const queue = pages.flatMap(path => contexts.flatMap(({ size, context }) => THEMES.map(theme => ({ path, size, context, theme }))))
+const views = new Set()
+await Promise.all(Array.from({ length: AT_ONCE }, async () => {
+  for (let view; (view = queue.shift()); ) await visit(view)
+}))
+await browser.close()
+report()
+
+function stop(words) {
+  console.error(words)
+  process.exit(2)
+}
+
+/** The screens that /dev/ui shows, each state a page. It also makes Vite ready for the rest. */
+async function samples() {
+  const page = await contexts[0].context.newPage()
+  await page.goto(base + "/dev/ui")
+  await page.waitForSelector("#screens", { timeout: 30_000 }).catch(() => stop("/dev/ui does not draw itself: open it and read the console"))
+  const frames = await page.$$eval("#screens iframe", all => all.map(frame => frame.src))
+  await page.close()
+  return frames.map(src => {
+    const { searchParams } = new URL(src)
+    return "/dev/ui?" + new URLSearchParams({ screen: searchParams.get("screen"), state: searchParams.get("state") })
+  })
+}
+
+async function visit(view, again = true) {
+  const { path, size, context, theme } = view
+  const page = await context.newPage()
+  const here = []
+  const say = (kind, element, words) => here.push({ path, size, theme, kind, element, words })
+  const heard = (words, url = "") => NOISE.test(words + url) || say("console", "console", words.split("\n")[0] + (url && !url.includes("/@vite/client") && !words.includes(url) ? ` (${url})` : "") + ". Open the page and follow its trace")
+  page.on("pageerror", error => heard(String(error)))
+  page.on("console", message => message.type() === "error" && heard(message.text(), message.location().url))
+  try {
+    const url = new URL(path, base)
+    url.searchParams.set("theme", theme)
+    const response = await page.goto(url.href, { waitUntil: "load" })
+    const landed = new URL(page.url())
+    if (landed.origin !== url.origin || landed.pathname !== url.pathname) return elsewhere.set(path, landed.origin === url.origin ? landed.pathname : landed.origin)
+    // a file or an answer for a program is not a page
+    if (!(response.headers()["content-type"] ?? "").includes("text/html")) return
+    walked.add(path)
+    views.add(view)
+    if (response.status() >= 400) {
+      here.length = 0
+      return say("status", "page", `answers ${response.status()}. Read why: bin/app logs`)
+    }
+    await page.waitForFunction(isReady, null, { timeout: 15_000 }).catch(error => {
+      if (error.name !== "TimeoutError") throw error
+      say("ready", "page", "is not drawn in 15 s: its LiveView did not connect or a Vue component did not mount. Open it and read the console")
+    })
+    await page.evaluate(settle)
+    for (const { kind, element, words } of await page.evaluate(measure, { finger: view.size === "390x844" })) say(kind, element, words)
+    await page.evaluate(axe)
+    for (const { kind, element, words } of await page.evaluate(accessibility)) say(kind, element, words)
+  } catch (error) {
+    if (/Download is starting/.test(error.message)) return
+    // Vite reloads a page when it meets a library for the first time
+    if (again) {
+      here.length = 0
+      return await visit(view, false)
+    }
+    say("open", "page", error.message.split("\n")[0])
+  } finally {
+    found.push(...here)
+    await page.close()
+  }
+}
+
+/** The LiveView is connected and every Vue component has drawn itself. */
+function isReady() {
+  const live = document.querySelector("[data-phx-main]")
+  return (!live || live.classList.contains("phx-connected")) && [...document.querySelectorAll("[data-name][data-ssr]")].every(root => root.childNodes.length > 0)
+}
+
+/** Fonts are in, movement is over, the toolbars of the dev server are gone. Then a moment for a late error. */
+async function settle() {
+  for (const bar of document.querySelectorAll("#tidewave-toolbar, #live-debugger-debug-button")) bar.remove()
+  await document.fonts.ready
+  for (const animation of document.getAnimations()) if (animation.effect?.getComputedTiming().endTime !== Infinity) animation.finish()
+  await new Promise(done => setTimeout(done, 300))
+}
+
+/** In the page: what is wider than it, which text is cut or out of its box, what a finger misses. */
+function measure({ finger }) {
+  const out = []
+  const say = (kind, el, words) => out.push({ kind, element: name(el), words })
+  const style = el => getComputedStyle(el)
+  const px = Math.round
+  const root = document.documentElement
+  const width = root.clientWidth
+
+  /** How a person finds it in the code: the tag, its id, part or classes, its words. */
+  function name(el) {
+    const mark = el.id ? "#" + el.id : el.dataset.slot ? `[data-slot=${el.dataset.slot}]` : [...el.classList].slice(0, 3).map(one => "." + one).join("")
+    const words = (el.getAttribute("aria-label") ?? el.textContent).trim().replace(/\s+/g, " ")
+    return el.localName + mark + (words ? ` "${words.length > 40 ? words.slice(0, 40) + "…" : words}"` : "")
+  }
+  // axe names its elements the same way
+  window.walkName = name
+
+  const seen = el => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && !el.closest("[aria-hidden=true], svg")
+  const boxes = function* (el) { for (let at = el; at && at !== document.body && at !== root; at = at.parentElement) yield at }
+  const all = [...document.body.querySelectorAll("*")].filter(seen)
+
+  // Wider than the page. What scrolls or clips by itself holds its own content.
+  const holds = el => style(el).overflowX !== "visible"
+  const past = el => el.getBoundingClientRect().right > width + 1
+  const pageHides = [root, document.body].some(el => ["hidden", "clip"].includes(style(el).overflowX))
+  const wide = []
+  if (root.scrollWidth > width + 1 || pageHides) {
+    for (const el of all) {
+      if (!past(el) || wide.some(one => one.contains(el))) continue
+      const up = [...boxes(el)]
+      if (up.slice(1).some(holds) || up.some(one => style(one).position === "fixed")) continue
+      wide.push(el)
+      say("wide", el, `reaches ${px(el.getBoundingClientRect().right)} px on a page of ${width}. Let it wrap or shrink (flex-wrap, min-w-0, max-w-full); a table or code scrolls inside its own overflow-x-auto`)
+    }
+  }
+
+  // Text against the boxes around it, up to the first that scrolls.
+  const told = new Set()
+  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  for (let node; (node = texts.nextNode()); ) {
+    const el = node.parentElement
+    if (!node.data.trim() || !seen(el) || el.closest("select, script, style, noscript") || wide.some(one => one.contains(el))) continue
+    const range = document.createRange()
+    range.selectNodeContents(node)
+    const text = range.getBoundingClientRect()
+    if (text.width === 0) continue
+    // the letters of a tight line reach a little over it
+    const spare = parseFloat(style(el).fontSize) * 0.35
+    let freeX = false
+    let freeY = false
+    for (const box of boxes(el)) {
+      const { display, position, overflowX, overflowY, textOverflow, webkitLineClamp } = style(box)
+      if (display !== "inline" && display !== "contents") {
+        const rect = box.getBoundingClientRect()
+        // for a screen reader alone, or folded
+        if (rect.width <= 1 || rect.height <= 1) break
+        freeX ||= ["auto", "scroll"].includes(overflowX)
+        freeY ||= ["auto", "scroll"].includes(overflowY)
+        const overX = freeX ? 0 : Math.max(text.right - rect.right, rect.left - text.left)
+        const overY = freeY ? 0 : Math.max(text.bottom - rect.bottom, rect.top - text.top)
+        const clipsX = overflowX !== "visible"
+        const clipsY = overflowY !== "visible"
+        if (overX > 1 || overY > spare) {
+          const cut = overX > 1 ? clipsX : clipsY
+          const outside = text.left >= rect.right || text.right <= rect.left || text.top >= rect.bottom || text.bottom <= rect.top
+          const meant = textOverflow === "ellipsis" || webkitLineClamp !== "none"
+          const heading = el.closest("h1, h2, h3, h4, h5, h6, [role=heading]")
+          const by = `${px(overX > 1 ? overX : overY)} px`
+          if (!told.has(box) && !(cut && (outside || box.closest("[title]") || (meant && !heading)))) {
+            told.add(box)
+            if (cut) say("cut", heading ?? el, `is cut by ${by}. Let it wrap or give it room; a cut that is meant ends in an ellipsis (truncate, line-clamp), and on a heading has the whole text in title`)
+            else say("out", el, `runs ${by} out of ${name(box).split(" ")[0]}. Let it wrap (whitespace-normal, wrap-break-word, min-w-0) or let the box grow (min-h instead of h)`)
+          }
+          break
+        }
+        if (clipsX) freeX = true
+        if (clipsY) freeY = true
+      }
+      if (["absolute", "fixed"].includes(position)) break
+    }
+  }
+  if (root.scrollWidth > width + 1 && out.length === 0) say("wide", document.body, `scrolls sideways by ${root.scrollWidth - width} px. Look for a negative margin or an element drawn by ::before or ::after`)
+
+  // Under a finger: 44 px each way, with the area that touch-target adds and the label around it.
+  const PRESSED = "button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=option]"
+  for (const el of finger ? all.filter(one => one.matches(PRESSED)) : []) {
+    // a link inside a sentence is as high as its line
+    const inSentence = style(el).display === "inline" && [...el.parentElement.childNodes].some(one => one.nodeType === 3 && one.data.trim())
+    const areas = [el, el.closest("label")].filter(Boolean).map(one => one.getBoundingClientRect())
+    if (inSentence || areas[0].width <= 1) continue
+    const after = getComputedStyle(el, "::after")
+    if (after.content !== "none" && after.position === "absolute") areas.push({ width: parseFloat(after.width) || 0, height: parseFloat(after.height) || 0 })
+    const [w, h] = ["width", "height"].map(side => Math.max(...areas.map(area => area[side])))
+    if (Math.min(w, h) < 43.5) say("finger", el, `is ${px(w)}x${px(h)} px under a finger, which needs 44x44. Take the part of the kit without a size of your own (h-control, size-control); what is drawn smaller gets touch-target`)
+  }
+  return out
+}
+
+/** In the page: WCAG A and AA by axe, the frames left out. */
+async function accessibility() {
+  const mend = {
+    "color-contrast": data => `${data.fgColor} on ${data.bgColor} is ${data.contrastRatio} to 1, a text needs ${data.expectedContrastRatio}. Take the pair of a role: text-foreground, text-muted-foreground, bg-<role> with text-<role>-foreground`,
+    "button-name": () => "has no name. Write aria-label, or words inside",
+    "link-name": () => "has no name. Write aria-label, or words inside",
+    label: () => "has no label. Write FieldLabel with its for, or aria-label",
+  }
+  const { violations } = await window.axe.run(document, {
+    runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+    // the browser gives a box that scrolls the keyboard by itself
+    rules: { "scrollable-region-focusable": { enabled: false } },
+    resultTypes: ["violations"],
+    iframes: false,
+    elementRef: true,
+  })
+  return violations.flatMap(({ id, help, helpUrl, nodes }) =>
+    nodes.map(({ element, any }) => ({
+      kind: id,
+      element: window.walkName(element),
+      words: mend[id]?.(any[0]?.data ?? {}) ?? `${help} (${helpUrl.split("?")[0]})`,
+    })))
+}
+
+/** A line for a finding, the views that share it named together. */
+function report() {
+  for (const path of pages) {
+    const lines = new Map()
+    for (const { size, theme, kind, element, words } of found.filter(one => one.path === path)) {
+      const key = [size, kind, element, words].join("\0")
+      const line = lines.get(key) ?? { size, kind, text: `${element}: ${words}`, themes: new Set() }
+      line.themes.add(theme)
+      lines.set(key, line)
+    }
+    for (const same of Object.values(Object.groupBy(lines.values(), ({ size, kind }) => size + kind))) {
+      for (const { size, themes, text } of same.slice(0, SHOWN)) console.log(`${path}  ${size}  ${THEMES.filter(theme => themes.has(theme)).join("+")}  ${text}`)
+      if (same.length > SHOWN) console.log(`${path}  ${same[0].size}  and ${same.length - SHOWN} more of the same kind`)
+    }
+  }
+  for (const [path, landed] of elsewhere) console.log(`not walked: ${path} leads to ${landed}` + (flags["--as"] ? "" : ". Behind a sign-in: --as <name>"))
+  const seconds = ((Date.now() - started) / 1000).toFixed(0)
+  const bad = new Set(found.map(({ path }) => path)).size
+  console.log(`${walked.size} pages in ${views.size} views, ${seconds} s: ${bad > 0 ? `something to mend on ${bad}` : "nothing to mend"}`)
+  process.exit(bad > 0 ? 1 : walked.size > 0 ? 0 : 2)
+}

@@ -24,6 +24,7 @@ runs beside the first. With up installed: `up dev` (`.up.toml`).
   vitest, tests), once before a merge. Green gate means done.
 - `bin/verify`: the gate, the prod build, the release booted against a scratch database until
   `/health` answers 200; `bin/verify --docker` adds the image build.
+- `bin/walk`, with the server running: every page and sample in a browser, by size and theme (`docs/ui.md`).
 - `node bin/shot.mjs <path> out.png`: a screenshot of a page.
 - `/dev/ui`: the parts of the design kit and every screen on its sample (`docs/ui.md`).
 

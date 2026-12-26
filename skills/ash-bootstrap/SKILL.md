@@ -67,7 +67,7 @@ The starter carries the design kit: the parts an application needs, two looks, `
 The harness itself is in the starter and was proven when the starter was built (`STARTER.md`): each part turned red on its planted mistake. Per project only:
 
 1. **Dev login.** With authentication in `product/access.md`, add the dev-only route `GET /dev/login/:name` under the `dev_routes` scope: it finds or creates the user with that name through the product's own Ash actions, signs them in the way the product's strategy does, and redirects to `return_to`. Check: `node bin/shot.mjs <a page that shows who is signed in> out.png --as alice`; read the image.
-2. **Ports.** `config/runtime.exs`, `config/dev.exs`, `assets/vite.config.mjs` and `bin/shot.mjs` carry the dev ports `new-app` picked. A product port from `product/architecture.md` (a release on a fixed port) goes into `.env.example` and the runtime artefact, not into these defaults.
+2. **Ports.** `config/runtime.exs`, `config/dev.exs`, `assets/vite.config.mjs`, `bin/shot.mjs` and `bin/walk` carry the dev ports `new-app` picked. A product port from `product/architecture.md` (a release on a fixed port) goes into `.env.example` and the runtime artefact, not into these defaults.
 
 ## B4. Verify
 

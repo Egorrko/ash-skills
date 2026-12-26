@@ -56,6 +56,23 @@ export default { filled: { orders: [{ id: "1", name: "Tea" }] }, empty: { orders
 There is no server behind a sample: an act is refused with "A sample: nothing is saved.", so the
 place of an error can be seen too.
 
+## The walk
+
+`bin/walk`, with the dev server running, opens `/dev/ui`, every state of every sample and the pages whose
+path has no parameter, at 1440x900 and at 390x844 under a finger, light and dark. A new sample or route
+is in it by itself; `bin/walk /orders/1` opens one page, `--as <name>` signs in. A line is a page, a
+size, a theme, an element, what is wrong and how to mend it:
+
+- a page that scrolls sideways; a table or code that scrolls by itself is right;
+- text cut without an ellipsis, a heading cut at all (a cut that is meant has the whole text in
+  `title`), text that runs out of its box;
+- under a finger, less than 44 px to press, `touch-target` and the label counted in;
+- WCAG A and AA by axe-core: contrast, names, labels;
+- an error in the console, a page that does not answer or draw itself.
+
+It clicks nothing: what is in a closed dialog or menu you open and look at yourself. It needs a server,
+so `mix precommit` does not run it: run it before you show a screen.
+
 ## A new part
 
 1. `npx shadcn-vue@latest add <name> --yes`, then

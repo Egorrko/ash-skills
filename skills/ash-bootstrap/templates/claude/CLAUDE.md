@@ -52,7 +52,7 @@ names each hit, and the owner may revert it later.
 
 - A new screen starts as its Vue component and its `<Screen>.sample.ts` in its own branch, the owner judges it on `/dev/ui`, then it gets real data.
 - The owner's mockups (Figma frames, sketches) go to `docs/notes/design/<date>-<screen>`: a guide to content and states; a difference is a defect only where the result is worse.
-- A visual change is checked by its screenshot: `node bin/shot.mjs <path> out.png`, signed in `--as <name>`, phone `--size 390x844`. Read the image and the console errors it prints.
+- A visual change: `bin/walk [/path]` with the server running names what only a browser sees, by size and theme; then read a screenshot, `node bin/shot.mjs <path> out.png`, phone `--size 390x844`. Both sign in `--as <name>`.
 - A fresh worktree becomes a working copy with `bin/copy`: dependencies, build, ports and databases of its own. Start its server on the ports of its `.env`: `set -a; . ./.env; set +a; mix phx.server`.
 - The running app answers what the code does not: `bin/app eval '<Elixir>'`, `bin/app sql`, `bin/app logs`. Look there before guessing why a screen or an action misbehaves. Call the `bin/app` of your own copy; it takes the place of Tidewave's MCP server, which a session shares among all its subagents, whatever copy they are in.
 

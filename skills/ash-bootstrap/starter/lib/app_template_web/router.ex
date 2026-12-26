@@ -50,6 +50,7 @@ defmodule AppTemplateWeb.Router do
 
       live "/vue_demo", AppTemplateWeb.VueDemoLive
       get "/ui", AppTemplateWeb.UiController, :show
+      get "/ui/pages", AppTemplateWeb.UiController, :pages
     end
 
     scope "/" do

@@ -24,4 +24,11 @@ defmodule AppTemplateWeb.DeadRenderTest do
       assert html =~ ~s(data-ssr="false"), "#{path}: a server render"
     end
   end
+
+  test "bin/walk is told the project's own pages, those without a parameter", %{conn: conn} do
+    paths = conn |> get("/dev/ui/pages") |> json_response(200)
+    assert "/" in paths
+    assert "/dev/vue_demo" in paths
+    refute Enum.any?(paths, &(&1 =~ ~r"[:*]|^/oban|^/dev/dashboard"))
+  end
 end

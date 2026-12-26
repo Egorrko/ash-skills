@@ -109,7 +109,7 @@ step "dev ports: PORT=$port VITE_PORT=$vite_port"
 sed -i "s/System.get_env(\"PORT\", \"4000\")/System.get_env(\"PORT\", \"$port\")/" config/runtime.exs
 sed -i "s/System.get_env(\"VITE_PORT\", \"5173\")/System.get_env(\"VITE_PORT\", \"$vite_port\")/" config/dev.exs
 sed -i "s/VITE_PORT ?? 5173/VITE_PORT ?? $vite_port/; s/PORT ?? 4000/PORT ?? $port/" assets/vite.config.mjs
-sed -i "s/\"4000\"/\"$port\"/g; s/else 4000/else $port/g" bin/shot.mjs
+sed -i "s/\"4000\"/\"$port\"/g; s/else 4000/else $port/g" bin/shot.mjs bin/walk
 # rift copies take ports above the main checkout's; up runs the main one on its ports
 sed -i "s/PORT=4010 VITE_PORT=5183/PORT=$((port + 10)) VITE_PORT=$((vite_port + 10))/" .rift.toml
 sed -i "s/^port = 4000$/port = $port/; s/VITE_PORT:-5173/VITE_PORT:-$vite_port/g; s/ports 4000 and Vite 5173/ports $port and Vite $vite_port/" .up.toml

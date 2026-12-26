@@ -240,7 +240,9 @@ script can detect becomes a check.
   sit behind a behaviour chosen in config with an in-memory fake for tests.
 - **Eyes.** Playwright and `bin/shot.mjs` screenshot any page as any user,
   through the `/dev/login/:name` route that exists only in dev. An agent checks a
-  screen by looking at the screenshot, not by reading the template.
+  screen by looking at the screenshot, not by reading the template. Before that
+  `bin/walk` names what a browser can measure: overflow, cut text, small targets,
+  axe-core, console errors.
 - **Project instructions** are a hand-written `CLAUDE.md`: the product glossary
   (the words the owner uses ↔ module and route names), the gate, how to look at a
   screen, and pointers to `docs/`. `AGENTS.md` is a symlink to it, for other
