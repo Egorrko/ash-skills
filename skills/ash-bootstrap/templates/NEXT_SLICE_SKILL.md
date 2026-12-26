@@ -79,6 +79,19 @@ Then look at every screen the feature touched, as `CLAUDE.md` "Look at the scree
 
 A screen with a reference (`docs/notes/screens/` for the source product, `docs/notes/design/` for the owner's mockups) is put side by side with it. The reference is a guide to what the screen shows and does (its content, states and actions), not a pixel target: account for every difference in content and behavior, as intended (a fix, a decision in `docs/product/`) or as a defect to fix now; a difference is a defect only where the result is worse. Spacing, type and color come from the design kit (`docs/ui.md`). A feature that touches a screen for a client `docs/product/ui.md` names on another device is checked on that device: ask the owner to open it, and wait for the result.
 
+### Break it
+
+On the green code an agent that did not write it (a subagent, or a new session) gets the feature's `acceptance`, the diff and the running copy, and tries to break the feature. Each question is answered by what it did and what came back; an answer read from the code alone is `not tried`:
+
+1. **Who else can do this?** Each act and each read of the feature: as a guest, as another person, on a record that is not theirs.
+2. **What do eight at once do?** Each act that may happen once, or takes the last of something: eight requests in parallel, then count the rows.
+3. **What does time do to an open screen?** A deadline passes, somebody else changes the record; the screen is not reloaded.
+4. **Which check was loosened?** Every ignore, skip, exception and `authorize?: false` in the diff, with its reason.
+
+A hole is closed together with a test that was red on it. Who may do what is the owner's answer: it goes to `questions.md` as `blocking`.
+
+### The artefact
+
 Rebuild the deployment artefact from `docs/product/architecture.md`, "Runtime and deployment" (the Docker image, or the release booted under its native runtime) when the feature touched assets, configuration, runtime environment, or dependencies. A local image build that fails fetching from the network is `not verified: network`; the image workflow on the next push is its check. Every check gets a verdict: passed, failed, or not verified with the reason.
 
 ## 5. Acceptance against the product

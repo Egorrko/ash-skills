@@ -45,8 +45,9 @@ const config = readFileSync("config/config.exs", "utf8")
 const chosen = /^config :\w+, look: "([\w-]+)"/m.exec(config)?.[1] ?? ""
 const isSample = (look: string) => look in SAMPLES || Object.values(SAMPLES).includes(tokens(look, "light").primary ?? "")
 
-// a fresh project has neither the analysis nor a screen but the demo
-const screens = readdirSync("assets/vue", { recursive: true, encoding: "utf8" }).filter(file => file.endsWith(".vue") && !file.startsWith("dev/") && file !== "VueDemo.vue")
+// a fresh project has neither the analysis nor a screen but the demo and those of bin/add-login
+const GIVEN = ["VueDemo.vue", "SignIn.vue", "Register.vue", "Account.vue"]
+const screens = readdirSync("assets/vue", { recursive: true, encoding: "utf8" }).filter(file => file.endsWith(".vue") && !file.startsWith("dev/") && !GIVEN.includes(file))
 const isProduct = existsSync("docs/product") || screens.length > 0
 
 describe.runIf(isProduct)("the look of the product", () => {
