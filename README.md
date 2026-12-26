@@ -22,7 +22,9 @@ Any stack looks good on day one. So we took the small app above and gave it the 
 > changes nothing. A waiter can cancel an order, but only while it is still cooking, even if the cook presses Ready at the
 > same moment. And I want to see who did what on each order, and when.
 
-Claude Opus 5.6 built it in 16 minutes. The commit, counted by `git`:
+![Four windows of the app after the change. Mia, a waiter at Harbour, adds an order; Leo, the cook there, and Nina, the manager of both restaurants, see it; Zoe, a waiter at Station, does not. Then Mia presses Cancel and Leo presses Ready at the same moment: only Ready goes through, and Mia sees why.](docs/week-four.gif)
+
+These are screens of the running app; only the pauses are edited. Claude Opus 5.6 built it in 16 minutes. The commit, counted by `git`:
 
 | | Files | Lines added |
 |---|---|---|
@@ -80,7 +82,11 @@ error: act :several hides :usre_id, the action takes no such input
 
 **Who can see and do what is a table in git.** The agent adds each screen to a test that
 opens it as each kind of person, tries other people's ids, and writes down the result. We loosened the rule from week four the way a hurried agent might, to "anyone signed in can
-read orders". It compiles and it runs. The test did not pass, and this is part of what it printed (the list of fields is cut):
+read orders". It compiles and it runs. The test did not pass:
+
+![Two tables of who can see an order. Before: a waiter and a cook see the order of their own restaurant, the manager sees both. After the change three cells are red: the waiter, the cook and the other waiter see orders of a restaurant that is not theirs.](docs/rights.png)
+
+In the terminal it looks like this (the list of fields is cut):
 
 ```diff
   waiter   cook     other_waiter  manager  nobody

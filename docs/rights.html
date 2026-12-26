@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>A hole in the permissions is a changed cell (docs/rights.png of the README)</title>
+<style>
+@font-face{font-family:Plex;src:url(../skills/ash-bootstrap/starter/assets/fonts/ibm-plex-sans-latin.woff2);font-weight:100 700}
+body{margin:0;width:1600px;background:#fff;color:#14181f;font-family:Plex,sans-serif}
+main{padding:52px 60px 48px}section+section{margin-top:44px;padding-top:40px;border-top:1.5px solid #cfd6de}
+h2{margin:0;font-size:38px;font-weight:650;letter-spacing:-.6px}p{margin:8px 0 24px;font-size:23px;color:#4d5663}
+code{font:500 21px ui-monospace,"DejaVu Sans Mono",monospace;color:#14181f}
+.m{display:grid;grid-template-columns:250px repeat(5,1fr);gap:10px;align-items:stretch}
+.p{font-size:22px;font-weight:600;text-align:center;padding-bottom:4px}
+.r{display:flex;flex-direction:column;justify-content:center}.r b{font-size:24px;font-weight:600}.r span{font-size:20px;color:#4d5663}
+.c{height:84px;border-radius:10px;display:grid;place-items:center;font-size:24px;font-weight:600}
+.v0{background:#eef1f4;color:#6b7480}.v1{background:#cfe8d5;color:#14522f}.v2{background:#c23b1c;color:#fff}
+.t{margin:26px 0 0;font-size:24px;font-weight:600;color:#a52f13}
+</style></head><body><main>
+<section><h2>Who can see an order</h2><p>The rule on the order: <code>place_id == ^actor(:place_id)</code>, and a manager sees both.</p><div class="m"><div></div><div class="p">waiter</div><div class="p">cook</div><div class="p">other waiter</div><div class="p">manager</div><div class="p">nobody</div><div class="r"><b>Mia’s order</b><span>at Harbour</span></div><div class="c v1">sees</div><div class="c v1">sees</div><div class="c v0">—</div><div class="c v1">sees</div><div class="c v0">—</div><div class="r"><b>Zoe’s order</b><span>at Station</span></div><div class="c v0">—</div><div class="c v0">—</div><div class="c v1">sees</div><div class="c v1">sees</div><div class="c v0">—</div></div></section>
+<section><h2>The same table after one careless change</h2><p>The rule is now <code>actor_present()</code>: anyone signed in. It compiles, and every screen still opens.</p><div class="m"><div></div><div class="p">waiter</div><div class="p">cook</div><div class="p">other waiter</div><div class="p">manager</div><div class="p">nobody</div><div class="r"><b>Mia’s order</b><span>at Harbour</span></div><div class="c v1">sees</div><div class="c v1">sees</div><div class="c v2">sees it</div><div class="c v1">sees</div><div class="c v0">—</div><div class="r"><b>Zoe’s order</b><span>at Station</span></div><div class="c v2">sees it</div><div class="c v2">sees it</div><div class="c v1">sees</div><div class="c v1">sees</div><div class="c v0">—</div></div>
+<p class="t">The test fails and prints the changed cells: three people see orders they should not.</p></section>
+</main></body></html>
