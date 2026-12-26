@@ -106,3 +106,18 @@
   --chart-4: oklch(0.72 0.13 300);
   --chart-5: oklch(0.84 0.13 95);
 }
+
+/* In a hand it is not so dense. The second block is the same for a finger shown on /dev/ui. */
+@media (pointer: coarse) {
+  [data-look=workbench] {
+    --spacing: 0.25rem;
+    --text-xs: 0.8125rem;
+    --text-sm: 0.875rem;
+  }
+}
+
+[data-look=workbench][data-pointer=coarse] {
+  --spacing: 0.25rem;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+}
