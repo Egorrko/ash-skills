@@ -7,7 +7,7 @@ with the same request on your stack.
 > changes nothing. A waiter can cancel an order, but only while it is still cooking, even if the cook presses Ready at the
 > same moment. And I want to see who did what on each order, and when.
 
-It was written by an agent (Claude Opus 5.6) on top of the app from the README, and passed `mix precommit`.
+It was written by an agent (Claude Opus 5.6) on top of the app from the README, after the rights test was added to it, and passed `mix precommit`.
 
 ## Every file of the commit
 
@@ -42,7 +42,7 @@ Lines added, lines removed:
 5	5	test/support/staff.ex
 ```
 
-By hand: `lib/` and `Orders.vue`, 158 lines in 8 files. Generated: the migration (about 13 of its lines, which move the old orders to
+Product code: `lib/` and `Orders.vue`, 158 lines in 8 files. Generated: the migration (about 13 of its lines, which move the old orders to
 the first place, are by hand), the snapshots, the two contracts and `orders-live.ts`, 550 lines. Tests: 192. The rest is demo data and docs.
 
 ## Who can see and do what
