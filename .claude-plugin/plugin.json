@@ -1,9 +1,9 @@
 {
-  "name": "ash-skills",
-  "version": "0.3.7",
+  "name": "onefire",
+  "version": "0.4.0",
   "description": "Replatform an app or design a new one onto Phoenix + Ash + LiveVue: analysis, bootstrap with a quality harness, then vertical slices.",
   "author": { "name": "egorrko" },
-  "repository": "https://github.com/Egorrko/ash-skills",
+  "repository": "https://github.com/Egorrko/onefire",
   "license": "MIT",
   "keywords": ["elixir", "phoenix", "ash", "liveview", "vue", "live_vue", "replatform"]
 }

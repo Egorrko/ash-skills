@@ -1,16 +1,16 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "ash-skills",
+  "name": "onefire",
   "description": "Phoenix + Ash + LiveVue: replatform or design a product, bootstrap it, build it slice by slice",
   "owner": { "name": "egorrko" },
   "plugins": [
     {
-      "name": "ash-skills",
+      "name": "onefire",
       "description": "Replatform an app or design a new one onto Phoenix + Ash + LiveVue: analysis, bootstrap with a quality harness, then vertical slices.",
-      "version": "0.3.7",
+      "version": "0.4.0",
       "source": "./",
       "category": "development",
-      "homepage": "https://github.com/Egorrko/ash-skills"
+      "homepage": "https://github.com/Egorrko/onefire"
     }
   ]
 }

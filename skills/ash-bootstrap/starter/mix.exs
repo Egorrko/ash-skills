@@ -80,7 +80,7 @@ defmodule AppTemplate.MixProject do
        github: "Egorrko/live_vue_contract", ref: "35520f856fe774f016592150fdea434927abf98a"},
       # screens on Ash actions, no handle_event; an early version, so an exact commit
       {:ash_live_vue,
-       github: "Egorrko/ash_live_vue", ref: "d4afe1900b3c48fca2b713a2db88dc5c174dd0ad"},
+       github: "Egorrko/ash_live_vue", ref: "f3626f277b44d02352c8bfd5108ea657f1c8a3a9"},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:sobelow, "~> 0.19", only: [:dev, :test], runtime: false},
       {:mix_audit, "~> 2.1", only: [:dev, :test], runtime: false},

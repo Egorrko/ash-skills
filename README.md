@@ -1,6 +1,6 @@
-# ash-skills
+# Onefire
 
-**Your coding agent builds web apps where every screen is live, and there is no API to write.**
+**One fire, every screen.** Your coding agent builds web apps where every screen is live, and there is no API to write.
 
 You say what you want. The agent makes a real product: many people at once, rights, background
 jobs, tests. Works with Claude Code, Codex and any agent that reads `SKILL.md` skills.
@@ -16,8 +16,7 @@ when it came back, the order arrived by itself, on both screens.
 In a usual web app every browser holds its own copy of the data. Most of the work is keeping the
 copies equal: endpoints, fetching, a cache, loading states, invalidation, a websocket on top.
 
-Think of a multiplayer game instead. The world is on the server, and each player's window shows a part of
-it. Here an app works the same way: **each open screen is a small process on the server that knows what
+Here there is one fire, and everybody sits around it. Think of a multiplayer game: the world is on the server, and each player's window shows a part of it. An app works the same way: **each open screen is a small process on the server that knows what
 this person sees.** When something changes, the server sends each browser the difference, and the
 browser draws it.
 
@@ -63,6 +62,10 @@ error: act :several hides :usre_id, the action takes no such input
    = MyApp.Doc.share takes :table_id, :user_id
    = help: did you mean :user_id?
 ```
+
+**Two of the tests you rarely meet.** One opens every screen as each kind of person, tries the ids of others, and
+keeps who sees and does what as a table in git: access opened by accident is a changed line. The other presses
+each button eight times at once, and finds what goes through twice.
 
 **Even a small model gets there.** We gave the starter to a free one, DeepSeek V4.1 Flash, with a few
 sentences about a workshop that lends its tools. In 35 minutes, with no help, it made a working app:
@@ -181,7 +184,7 @@ You do not have to know Elixir to start. You will want to read it, and it reads 
 On Linux, paste this to your agent:
 
 ```text
-Install ash-skills: follow https://github.com/Egorrko/ash-skills/blob/main/INSTALL.md
+Install Onefire: follow https://github.com/Egorrko/onefire/blob/main/INSTALL.md
 ```
 
 It takes about five minutes, once. Then open a new session in an empty directory and say what you want:

@@ -83,8 +83,8 @@ A screen with a reference (`docs/notes/screens/` for the source product, `docs/n
 
 On the green code an agent that did not write it (a subagent, or a new session) gets the feature's `acceptance`, the diff and the running copy, and tries to break the feature. Each question is answered by what it did and what came back; an answer read from the code alone is `not tried`:
 
-1. **Who else can do this?** Each act and each read of the feature: as a guest, as another person, on a record that is not theirs.
-2. **What do eight at once do?** Each act that may happen once, or takes the last of something: eight requests in parallel, then count the rows.
+1. **Who else can do this?** Each act and each read of the feature: as a guest, as another person, on a record that is not theirs. The screen is in the table of rights (`AshLiveVue.Rights`), and every `yes` and `sees` in it was read.
+2. **What do eight at once do?** Each act that may happen once, or takes the last of something: `AshLiveVue.AtOnce.check!` is green on the screen; two calls that differ (one thing to two people) are tried by hand, then count the rows.
 3. **What does time do to an open screen?** A deadline passes, somebody else changes the record; the screen is not reloaded.
 4. **Which check was loosened?** Every ignore, skip, exception and `authorize?: false` in the diff, with its reason.
 

@@ -1,4 +1,4 @@
-# How ash-skills works
+# How Onefire works
 
 The [README](../README.md) says what it is. This is for the one who uses it.
 
@@ -63,6 +63,9 @@ written, `bin/gate` looks at the diff and runs only what it can break, and says 
 - **Contract**: [`live_vue_contract`](https://github.com/Egorrko/live_vue_contract)
   checks `<.vue>` tags against `defineProps<T>()` and `pushEvent`/`handle_event`
   against `useLiveEvents<T>()`, at compile time and in tests, with a coverage report.
+- **Rights and races**: `AshLiveVue.Rights` opens a screen as each person and writes who sees which record and
+  which act went through; with the sign-in, a screen that is in no such table is red. `AshLiveVue.AtOnce` makes the same
+  call eight times at once, and is red when more get through than one after another.
 - **Architecture**: `boundary` between Ash domains, each with an explicit export list;
   Credo project checks: `Repo` and `authorize?: false` only in listed files, each with
   its reason, 600 lines per file, comments that explain in their own words instead of
@@ -93,12 +96,12 @@ on Swarm (the default), Kubernetes, or natively. Full policy:
 ## Other ways to install
 
 [Start](../README.md#start) covers every agent. In Claude Code the plugin system works too
-(skills then carry the `ash-skills:` prefix; do not combine it with `install.sh`'s links,
+(skills then carry the `onefire:` prefix; do not combine it with `install.sh`'s links,
 which it then skips):
 
 ```text
-/plugin marketplace add Egorrko/ash-skills
-/plugin install ash-skills@ash-skills
+/plugin marketplace add Egorrko/onefire
+/plugin install onefire@onefire
 ```
 
 The interview uses a `grilling` skill, and edits of the project's `CLAUDE.md` a
@@ -137,8 +140,8 @@ The template is `skills/ash-bootstrap/templates/product/`.
 
 ## Layout
 
-- `skills/ash-bootstrap/starter/`: the verified project `bin/new-app` copies and renames
-  (0.2.5: SSR, daisyUI and Swoosh out, per-copy databases, `mise.toml`; see `STARTER.md`).
+- `skills/ash-bootstrap/starter/`: the verified project `bin/new-app` copies and renames.
+- `skills/ash-bootstrap/login/`: the sign-in that `bin/add-login` puts into a project.
 - `skills/ash-bootstrap/references/`: the stack policy, the Ash feature catalog with the
   installer grammar, known installer defects with the versions they were seen on, and a
   runtime outside containers.
