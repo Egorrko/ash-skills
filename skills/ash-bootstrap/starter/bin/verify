@@ -48,6 +48,9 @@ prod_build() ( prod_env; prod_cache_restore; mix assets.build && mix compile --w
 
 release_boot() (
   prod_env
+  # a node of its own: the release that works on this computer has the name of the app, and "stop"
+  # below would reach that one
+  export RELEASE_NODE="${app}_verify_$$" RELEASE_COOKIE=$(head -c 24 /dev/urandom | base64 | tr -dc 'a-zA-Z0-9')
   port=4900; while ss -ltnH "sport = :$port" | grep -q .; do port=$((port + 1)); done
   mix release --overwrite || exit 1
   mix ecto.create || exit 1
