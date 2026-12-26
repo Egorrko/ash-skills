@@ -28,6 +28,8 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  /* the inside of an input */
+  --color-field: var(--field);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -49,11 +51,15 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
   --radius-2xl: calc(var(--radius) * 1.8);
+  /* what is pressed or typed into, and a badge, may be round where the surfaces are square */
+  --radius-control: var(--control-radius);
+  --radius-badge: var(--badge-radius);
 
   --shadow-xs: var(--shade-low);
   --shadow-sm: var(--shade-low);
   --shadow-md: var(--shade-high);
   --shadow-lg: var(--shade-high);
+  --shadow-control: var(--shade-control);
 
   /* The height of a control: h-control, size-control. The parts of components/ui use it, so a screen
      writes no height. Under a finger none is lower than --touch. */
@@ -78,6 +84,15 @@
 /* /dev/ui shows the parts as under a finger on a screen with a mouse */
 [data-pointer=coarse] {
   --touch: 2.75rem;
+}
+
+/* A badge of any state, from a solid fill to bare words: its variant gives --tone, the colour,
+   --tone-on, the text on a fill of it, and --tone-text, the text without one. */
+@utility badge-tone {
+  color: color-mix(in oklab, var(--tone-on) clamp(0%, calc((var(--badge-fill) - 50%) * 2), 100%), var(--tone-text));
+  background-color: color-mix(in oklab, var(--tone) var(--badge-fill), transparent);
+  border-color: var(--tone);
+  border-width: var(--badge-line);
 }
 
 /* A control drawn smaller than a finger (a checkbox, a cross) is pressed on this area around it. */

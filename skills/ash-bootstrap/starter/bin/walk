@@ -7,6 +7,7 @@
 //   bin/walk                    all of it; the dev server runs
 //   bin/walk /orders/1 /orders  only these, as a page with a parameter
 //   bin/walk --as alice         signed in through /dev/login/:name
+//   bin/walk --look fresh       in another look of assets/css/looks
 //   bin/walk --base http://localhost:4001
 //
 // There is no list to keep: the samples come from /dev/ui, the pages from the router (/dev/ui/pages).
@@ -17,13 +18,13 @@ import { join } from "node:path"
 import { chromium } from "playwright"
 
 process.chdir(join(import.meta.dirname, ".."))
-const flags = { "--as": null, "--base": null }
+const flags = { "--as": null, "--base": null, "--look": null }
 const asked = []
 for (let args = process.argv.slice(2); args.length > 0; ) {
   const word = args.shift()
   if (word in flags && args.length > 0) flags[word] = args.shift()
   else if (word.startsWith("/")) asked.push(word)
-  else stop("usage: bin/walk [/path ...] [--as name] [--base URL]")
+  else stop("usage: bin/walk [/path ...] [--as name] [--look name] [--base URL]")
 }
 try { process.loadEnvFile() } catch { /* the main checkout has no .env */ }
 const base = flags["--base"] ?? process.env.BASE ?? `http://localhost:${process.env.PORT ?? "4000"}`
@@ -111,6 +112,7 @@ async function visit(view, again = true) {
   try {
     const url = new URL(path, base)
     url.searchParams.set("theme", theme)
+    if (flags["--look"]) url.searchParams.set("look", flags["--look"])
     const response = await page.goto(url.href, { waitUntil: "load" })
     const landed = new URL(page.url())
     if (landed.origin !== url.origin || landed.pathname !== url.pathname) return elsewhere.set(path, landed.origin === url.origin ? landed.pathname : landed.origin)
