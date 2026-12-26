@@ -279,8 +279,8 @@ These are ideas people usually meet in a textbook. Here you meet them in your ow
 **Does `on: [Order]` run a query for every screen on every click?** Every screen showing orders reads them again, under its own
 person's rights, but not all at once. Changes within 50 ms are read together, at most half of the database pool is used for it,
 and the slower a query is, the longer the pause before the next one. With 1,000 screens open on a list of 200 orders, one new
-order reached half of them in 0.6 s and the last one in 1.3 s, with 5 reads at a time. `on: [{Order, place_id: ...}]` wakes only the
-screens of one place, and only the difference goes to the browser.
+order reached half of them in 0.6 s and the last one in 1.3 s, with 5 reads at a time. Where a screen shows one
+place, `on: [{Order, place_id: ...}]` leaves the screens of the others asleep. Only the difference goes to the browser.
 
 **What happens to a click when the connection drops?** With `once: true` the browser keeps it, through a page reload too, and
 repeats it until the server answers. Each click has an id, saved in the same transaction as the change, so a repeat gets the
@@ -289,6 +289,24 @@ arrived on both screens. The rules are checked when the click arrives. If it is 
 what they typed stays in the form. After a minute without a connection it is refused rather than sent late.
 
 **What if Ash is too slow for one query?** Write SQL for that one; the screen and its actions stay the same.
+
+**Reports, files, integrations, company sign-in?** The first three are ordinary work here, the last one needs setting up:
+
+- a slow report runs in the background of the screen: it can be stopped, and it does not hold up anything else (`run`);
+- file upload with progress is one line on the screen (`upload`);
+- background and scheduled jobs are in the starter (Oban), with retries;
+- a full change log, soft delete and money amounts are ready Ash packages, added when the product needs them;
+- sign-in through Google or another OAuth provider is supported by Ash Authentication, but set up by hand: the one command of the starter
+  adds only email and password.
+
+There is nothing ready for exporting to Excel or PDF: the agent writes that with a library, as on any stack.
+
+**Row-level security in PostgreSQL also keeps the rule in one place.** Yes, and it is a good idea. It decides about rows. Here the same
+rule also decides who may call an action, gives the refusal in words, and is walked by the table test above.
+
+**What happens when Onefire changes?** Your project is an ordinary Phoenix app with its own copy of everything, and it does not depend on this repo to
+run. The other side of that: improvements to the starter do not arrive by themselves. Libraries are updated as in any Elixir
+project, and the screen library is pinned to an exact commit.
 
 ## Start
 
