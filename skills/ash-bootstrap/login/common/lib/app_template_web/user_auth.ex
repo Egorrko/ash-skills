@@ -14,6 +14,7 @@ defmodule AppTemplateWeb.UserAuth do
   import Phoenix.Controller, only: [current_path: 1, redirect: 2]
 
   alias AppTemplate.Accounts
+
   alias Phoenix.LiveView
 
   @check_every to_timeout(second: 30)

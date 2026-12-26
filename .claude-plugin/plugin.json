@@ -1,6 +1,6 @@
 {
   "name": "onefire",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Your agent writes business apps on Phoenix, Ash and Vue: permissions, types and live screens follow from one declaration, and machine checks catch what agents get wrong. Skills to design or move an app, and a tested starter.",
   "author": { "name": "egorrko" },
   "repository": "https://github.com/Egorrko/onefire",

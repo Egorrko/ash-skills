@@ -45,6 +45,8 @@ Updated on 2026-12-24 (0.3.6): `bin/gate`, `bin/test-partitioned` and `bin/copy`
 
 Updated on 2026-12-26: the design kit. Before it the starter had seven parts on shadcn's default colours, and a project built on it wrote the height of a button by hand on 45 of 54 buttons and drew its own textarea three times. Each rule of the kit turned red on its planted mistake: `<Button class="h-11">`, a bare `<button>` and `<textarea>`, `text-[15px]`, `p-2.5`, `bg-red-500`, a screen without its sample. `bin/walk` turned red on a block wider than the phone, a button of 28 px, a caption at 2.57 to 1, an icon button without a name, an error in the console and a cut heading, and stayed green on `truncate`, `line-clamp`, code and a table that scroll by themselves.
 
+Updated on 2026-12-26 (0.4.1): `ash_live_vue` at `4c11f66`: `AtOnce` empties its database with the foreign keys off at the end too, so a parent whose table comes first no longer fails the test. `bin/add-login` in a project named after `Phoenix` in the alphabet left credo red on the order of two aliases: the group is split.
+
 ## Warm cache
 
 `bin/new-app` keeps `deps/`, `_build/{dev,test}` without the app's own code and consolidated protocols, and `node_modules` in `${ASH_BOOTSTRAP_CACHE:-~/.cache/ash-bootstrap}/<key>`, the key a hash of the starter's `mix.lock`, `package-lock.json`, the Elixir, OTP and Node versions and the platform. A hit copies the tree (a reflink on btrfs and xfs) and compiles only the project: about ten seconds instead of two minutes. `bin/verify` reads the path from `_build/.starter-cache` and adds `_build/prod` after the first prod build. A starter refresh changes the key, so stale entries are never used; delete old directories by hand. `NEW_APP_NO_CACHE=1` bypasses it.
