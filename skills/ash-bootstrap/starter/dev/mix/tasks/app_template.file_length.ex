@@ -38,8 +38,8 @@ defmodule Mix.Tasks.AppTemplate.FileLength do
 
     if near != [] do
       Mix.shell().info(
-        "Близко к лимиту в #{max} строк (.credo.exs, Checks.FileLength): " <>
-          "подумай, как разделить по ответственности."
+        "Near the limit of #{max} lines (.credo.exs, Checks.FileLength): " <>
+          "think how to split them by what each part does."
       )
 
       for {lines, path} <- Enum.sort(near, :desc), do: Mix.shell().info("  #{lines}  #{path}")

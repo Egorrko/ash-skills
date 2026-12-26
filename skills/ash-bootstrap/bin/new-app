@@ -165,7 +165,7 @@ fi
 
 if [[ $warm_only == 1 ]]; then
   [[ $hit == 1 ]] && echo "warm cache $cache_key was already there" || echo "warm cache $cache_key filled"
-  echo "готово за $(( $(date +%s) - started )) с: следующий new-app займёт около 10 с"
+  echo "done in $(( $(date +%s) - started )) s: the next new-app takes about half a minute"
   exit 0
 fi
 step "dev database"
@@ -187,6 +187,6 @@ git init -q
 git add -A
 git commit -qm "🔥 initial commit from the ash-bootstrap starter"
 
-echo "готово за $(( $(date +%s) - started )) с: $(pwd)"
+echo "done in $(( $(date +%s) - started )) s: $(pwd)"
 echo "  mix phx.server → http://localhost:$port   (Vite :$vite_port)"
-echo "  bin/verify      → все проверки стека"
+echo "  bin/verify      → every check of the stack"
