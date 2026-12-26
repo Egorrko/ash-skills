@@ -60,7 +60,8 @@ place of an error can be seen too.
 
 `bin/walk`, with the dev server running, opens `/dev/ui`, every state of every sample and the pages whose
 path has no parameter, at 1440x900 and at 390x844 under a finger, light and dark. A new sample or route
-is in it by itself; `bin/walk /orders/1` opens one page, `--as <name>` signs in. A line is a page, a
+is in it by itself; `bin/walk /orders/1` opens one page, `--as <name>` signs in
+(a page that sends away whoever is in, the sign-in, is then walked as a stranger). A line is a page, a
 size, a theme, an element, what is wrong and how to mend it:
 
 - a page that scrolls sideways; a table or code that scrolls by itself is right;

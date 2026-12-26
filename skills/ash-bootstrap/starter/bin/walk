@@ -6,7 +6,7 @@
 //
 //   bin/walk                    all of it; the dev server runs
 //   bin/walk /orders/1 /orders  only these, as a page with a parameter
-//   bin/walk --as alice         signed in through /dev/login/:name
+//   bin/walk --as alice         signed in through /dev/login/:name; the sign-in itself as a stranger
 //   bin/walk --base http://localhost:4001
 //
 // There is no list to keep: the samples come from /dev/ui, the pages from the router (/dev/ui/pages).
@@ -59,22 +59,25 @@ await new Promise(done => setTimeout(done, 500))
 
 const browser = await chromium.launch()
 const contexts = await Promise.all(SIZES.map(async ({ size, ...options }) => {
-  const context = await browser.newContext({ ...options, reducedMotion: "reduce" })
-  // /dev/ui shows the samples in frames; here each is a page of its own
-  await context.route(url => url.pathname === "/dev/ui", route =>
-    route.request().frame().parentFrame() ? route.fulfill({ contentType: "text/html", body: "" }) : route.continue())
-  if (flags["--as"]) {
-    const entered = await context.request.get(`${base}/dev/login/${encodeURIComponent(flags["--as"])}?return_to=/`)
-    if (!entered.ok()) stop(`/dev/login/${flags["--as"]} answers ${entered.status()}: nobody is signed in`)
+  const open = async () => {
+    const context = await browser.newContext({ ...options, reducedMotion: "reduce" })
+    // /dev/ui shows the samples in frames; here each is a page of its own
+    await context.route(url => url.pathname === "/dev/ui", route =>
+      route.request().frame().parentFrame() ? route.fulfill({ contentType: "text/html", body: "" }) : route.continue())
+    return context
   }
-  return { size, context }
+  const context = await open()
+  if (!flags["--as"]) return { size, context, stranger: null }
+  const entered = await context.request.get(`${base}/dev/login/${encodeURIComponent(flags["--as"])}?return_to=/`)
+  if (!entered.ok()) stop(`/dev/login/${flags["--as"]} answers ${entered.status()}: nobody is signed in`)
+  return { size, context, stranger: await open() }
 }))
 
 const pages = asked.length > 0 ? asked : [...new Set([...own, ...(await samples())])]
 const found = []
 const elsewhere = new Map()
 const walked = new Set()
-const queue = pages.flatMap(path => contexts.flatMap(({ size, context }) => THEMES.map(theme => ({ path, size, context, theme }))))
+const queue = pages.flatMap(path => contexts.flatMap(({ size, context, stranger }) => THEMES.map(theme => ({ path, size, context, stranger, theme }))))
 const views = new Set()
 await Promise.all(Array.from({ length: AT_ONCE }, async () => {
   for (let view; (view = queue.shift()); ) await visit(view)
@@ -113,7 +116,11 @@ async function visit(view, again = true) {
     url.searchParams.set("theme", theme)
     const response = await page.goto(url.href, { waitUntil: "load" })
     const landed = new URL(page.url())
-    if (landed.origin !== url.origin || landed.pathname !== url.pathname) return elsewhere.set(path, landed.origin === url.origin ? landed.pathname : landed.origin)
+    if (landed.origin !== url.origin || landed.pathname !== url.pathname) {
+      // the page of the sign-in sends away whoever is in: it is walked by a stranger
+      if (view.stranger) return await visit({ ...view, context: view.stranger, stranger: null })
+      return elsewhere.set(path, landed.origin === url.origin ? landed.pathname : landed.origin)
+    }
     // a file or an answer for a program is not a page
     if (!(response.headers()["content-type"] ?? "").includes("text/html")) return
     walked.add(path)
