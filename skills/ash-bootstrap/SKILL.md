@@ -48,7 +48,15 @@ The project starts as a copy of `<skill-dir>/starter/`, a verified Phoenix + Ash
 
 It renames the app, generates secrets, picks free dev ports (printed; `PORT` and `VITE_PORT` override them), fetches deps (retrying through a local proxy when hex.pm is unreachable), creates the dev database, builds assets and makes the first commit. The first project of a starter version compiles the deps for dev and test (about four minutes) and keeps them, with `node_modules`, in a warm cache (`~/.cache/ash-bootstrap/<key>`, the key being the lock files and toolchain versions); every later one copies it and takes about ten seconds. `bin/verify` fills and uses the prod layer of the same cache the same way. The `CLAUDE.md` template lands at the root for B2, with `AGENTS.md` a symlink to it. `.rift.toml`, `.up.toml` and `mise.toml` serve rift, up and mise and are inert without them; `bin/copy` makes a `git worktree` a working copy with its own ports and databases. A failure prints the step and the tail of `log/new-app.log`. Record the command in `product/architecture.md`, Bootstrap command.
 
-Then install the Target dependencies the starter lacks (the starter has ash, ash_phoenix, ash_postgres, ash_oban, oban_web, usage_rules, live_vue, ash_live_vue): one `mix igniter.install <packages> --yes` with the packages from `ASH_FEATURES.md`, then `mix compile` and `mix ash.codegen --check`. Only here do `INSTALLER_DEFECTS.md` entries still apply: read the ones naming the installed packages. Each new Ash domain gets `use Boundary, deps: [<the domains it calls>], exports: [<its facade and what others use>]`: never `:all`, the credo check rejects it. With authentication, `assets/css/app.css` gets `@source "../../deps/ash_authentication_phoenix";`, or the sign-in pages ship unstyled. Mail is the `swoosh` feature: the starter has no `Mailer`.
+Then install the Target dependencies the starter lacks (the starter has ash, ash_phoenix, ash_postgres, ash_oban, oban_web, usage_rules, live_vue, ash_live_vue): one `mix igniter.install <packages> --yes` with the packages from `ASH_FEATURES.md`, then `mix compile` and `mix ash.codegen --check`. Only here do `INSTALLER_DEFECTS.md` entries still apply: read the ones naming the installed packages. Each new Ash domain gets `use Boundary, deps: [<the domains it calls>], exports: [<its facade and what others use>]`: never `:all`, the credo check rejects it. The sign-in by email and password is not installed this way: the command below adds it. Mail is the `swoosh` feature: the starter has no `Mailer`.
+
+With a sign-in by email and password in `product/access.md`:
+
+```bash
+<skill-dir>/bin/add-login <target path> --registration open|closed --lang <the language of the product>
+```
+
+`open` when anybody may make an account, `closed` when only people whom the owner adds. `access.md` says which; when it does not, ask the user: the command has no default, since a registration nobody asked about is open to the world. It adds the pages `/sign-in`, `/register` (`open` only) and `/account` on the parts of the kit, the `User` and `Token` resources with their migration, `/dev/login/:name`, the tests and the packages at tested versions, and it prints how the first person gets in: that goes into the handoff. Another language than `en` and `ru` leaves English words in `assets/vue/login-words.ts`: translate that file. For another strategy (a magic link, a provider) run the command first when there is a password too, then add the strategy by the guide of `ash_authentication`.
 
 A Deviation that replaces the UI layer leaves the starter: follow `references/MANUAL_BOOTSTRAP.md` for B1–B3 instead, and the handoff says so.
 
@@ -66,7 +74,7 @@ The starter carries the design kit: the parts an application needs, two looks, `
 
 The harness itself is in the starter and was proven when the starter was built (`STARTER.md`): each part turned red on its planted mistake. Per project only:
 
-1. **Dev login.** With authentication in `product/access.md`, add the dev-only route `GET /dev/login/:name` under the `dev_routes` scope: it finds or creates the user with that name through the product's own Ash actions, signs them in the way the product's strategy does, and redirects to `return_to`. Check: `node bin/shot.mjs <a page that shows who is signed in> out.png --as alice`; read the image.
+1. **Dev login.** `add-login` brought it: `GET /dev/login/:name` finds or creates `<name>@example.com` and signs them in. A product with roles or a required field sets them there (`dev/<app>_web/dev_login_controller.ex`), and one with another strategy only writes the same route by hand under the `dev_routes` scope. Check: `node bin/shot.mjs /account out.png --as alice`; read the image.
 2. **Ports.** `config/runtime.exs`, `config/dev.exs`, `assets/vite.config.mjs`, `bin/shot.mjs` and `bin/walk` carry the dev ports `new-app` picked. A product port from `product/architecture.md` (a release on a fixed port) goes into `.env.example` and the runtime artefact, not into these defaults.
 
 ## B4. Verify

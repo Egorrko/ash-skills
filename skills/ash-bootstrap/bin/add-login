@@ -1,0 +1,177 @@
+#!/usr/bin/env node
+// Add the sign-in by email and password to a project made by new-app.
+//
+//   add-login <path/app_name> --registration open     anybody makes an account at /register
+//   add-login <path/app_name> --registration closed   only people whom the owner adds; no page, no route
+//   ... [--lang ru]   the words of the pages: en or ru; without it the lang of the root layout
+//
+// Who may register is the owner's decision, so there is no default: ask. Everything it adds is in
+// ../login (common, open, words, mix.lock); a line between [open] and [/open] is for that choice alone.
+// All the places it changes are looked up before the first is written: a project that has gone too far
+// from the starter is left as it was. A run cut in the middle (no network) is finished by the next.
+import { spawnSync } from "node:child_process"
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs"
+import { connect } from "node:net"
+import { dirname, join, resolve } from "node:path"
+
+const usage = readFileSync(import.meta.filename, "utf8").split("\n").slice(1, 7).map(line => line.replace(/^\/\/ ?/, "")).join("\n")
+const stop = words => {
+  console.error(words)
+  process.exit(1)
+}
+
+const options = { "--registration": null, "--lang": null }
+let target = null
+for (let args = process.argv.slice(2); args.length > 0; ) {
+  const word = args.shift()
+  if (word in options && args.length > 0) options[word] = args.shift()
+  else if (!word.startsWith("-") && !target) target = word
+  else stop(usage)
+}
+if (!target) stop(usage)
+const registration = options["--registration"]
+if (!["open", "closed"].includes(registration)) {
+  stop(`Who may register? Ask the owner, there is no default:
+  --registration open     anybody makes an account at /register
+  --registration closed   only people whom the owner adds`)
+}
+
+const root = resolve(target)
+const source = join(import.meta.dirname, "../login")
+const at = path => join(root, path)
+const read = path => readFileSync(at(path), "utf8")
+if (!existsSync(at("mix.exs"))) stop(`no project at ${root}`)
+const app = /app: :(\w+)/.exec(read("mix.exs"))[1]
+const module = /defmodule (\w+)\.MixProject/.exec(read("mix.exs"))[1]
+
+const users = `priv/resource_snapshots/repo/users`
+if (read("mix.exs").includes(":ash_authentication,") && existsSync(at(users))) {
+  console.log(`${app} has the sign-in already, nothing is changed. Who may register is changed by hand: registration_enabled? in the User resource, the page and the route of /register.`)
+  process.exit(0)
+}
+
+const layout = `lib/${app}_web/components/layouts/root.html.heex`
+const lang = options["--lang"] ?? /<html lang="([^"]+)"/.exec(read(layout))?.[1] ?? "en"
+const hasWords = existsSync(join(source, "words", `${lang}.ts`))
+
+/** The text of a file of ../login for this project: its names, and only the lines of the choice. */
+function own(text) {
+  const names = text.replaceAll("AppTemplate", module).replaceAll("app_template", app)
+  const lines = []
+  let part = null
+  for (const line of names.split("\n")) {
+    const mark = /^\s*(?:#|\/\/|<!--) \[(\/?)(open|closed)\](?: -->)?$/.exec(line)
+    if (mark) part = mark[1] ? null : mark[2]
+    else if (!part || part === registration) lines.push(line)
+  }
+  return lines.join("\n")
+}
+
+const files = new Map([["assets/vue/login-words.ts", own(readFileSync(join(source, "words", `${hasWords ? lang : "en"}.ts`), "utf8"))]])
+for (const part of ["common", registration].filter(name => existsSync(join(source, name)))) {
+  for (const path of readdirSync(join(source, part), { recursive: true, encoding: "utf8" })) {
+    if (statSync(join(source, part, path)).isFile()) files.set(path.replaceAll("app_template", app), own(readFileSync(join(source, part, path), "utf8")))
+  }
+}
+const taken = [...files].filter(([path, text]) => existsSync(at(path)) && read(path) !== text).map(([path]) => path)
+if (taken.length > 0) stop(`the project has files of its own where the sign-in goes, nothing is changed: ${taken.join(", ")}`)
+
+/** A place in a file: what is looked for, what comes before or after it. "done": the text that says it is there already. */
+const edits = [
+  ["mix.exs", /defp deps do\n    \[\n/, { after: `      # the sign-in; bcrypt_elixir hashes the passwords
+      {:ash_authentication, "~> 4.15"},
+      {:ash_authentication_phoenix, "~> 2.17"},
+      {:bcrypt_elixir, "~> 3.0"},
+` }, "{:ash_authentication,"],
+  read("mix.exs").includes("ignore_advisories: [")
+    ? ["mix.exs", /ignore_advisories: \[/, { after: `
+        # assent, Sign in with Apple only: test/${app}_web/login_test.exs fails when somebody turns it on.
+        # The fix is in assent 0.3.2, which ash_authentication 4 does not allow; with one that does, this goes
+        "CVE-2026-117656",` }, "CVE-2026-117656"]
+    : ["mix.exs", /      deps: deps\(\),\n/, { after: `      # assent, Sign in with Apple only: test/${app}_web/login_test.exs fails when somebody turns it on.
+      # The fix is in assent 0.3.2, which ash_authentication 4 does not allow; with one that does, this goes
+      hex: [ignore_advisories: ["CVE-2026-117656"]],
+` }, "CVE-2026-117656"],
+  [".formatter.exs", /import_deps: \[/, { after: "\n    :ash_authentication,\n    :ash_authentication_phoenix," }, ":ash_authentication,"],
+  ["config/config.exs", /ash_domains: \[/, { after: `${module}.Accounts, ` }, `${module}.Accounts`],
+  ["config/config.exs", /"Ash\.Resource": \[\s*section_order: \[/, { after: "\n        :authentication,\n        :token," }, ":authentication,"],
+  ["config/test.exs", /import Config\n/, { after: "\n# a slow hash protects a real password; the tests make many\nconfig :bcrypt_elixir, log_rounds: 4\n" }, ":bcrypt_elixir"],
+  [`lib/${app}/repo.ex`, /def installed_extensions do[^[]*\[/, { after: '"citext", ' }, '"citext"'],
+  [`lib/${app}/application.ex`, new RegExp(`      ${module}Web\\.Endpoint\\n`), { before: `      # deletes the sessions that have ended
+      {AshAuthentication.Supervisor, otp_app: :${app}},
+` }, "AshAuthentication.Supervisor"],
+  [`lib/${app}/release.ex`, /  defp repos do\n/, { before: own(readFileSync(join(source, "release.ex"), "utf8")) }, "def give_password("],
+  [".credo.exs", /\{Checks\.AuthorizeFalse,[^[]*\[\s*files: %\{[^[]*excluded: \[/, { after: `
+                 # give_password: whoever runs the release, there is no person to act for
+                 "lib/${app}/release.ex",` }, "# give_password:"],
+  [`lib/${app}_web/router.ex`, new RegExp(`  use ${module}Web, :router\\n`), { after: "\n  use AshAuthentication.Phoenix.Router\n" }, "AshAuthentication.Phoenix.Router"],
+  [`lib/${app}_web/router.ex`, new RegExp(`    plug ${module}Web\\.CSP\\n`), { after: "    # the person of the session: @current_user\n    plug :load_from_session\n" }, ":load_from_session"],
+  [`lib/${app}_web/router.ex`, new RegExp(`(?:  #[^\\n]*\\n)*  if Application\\.compile_env\\(:${app}, :dev_routes\\) do\\n`), { before: own(readFileSync(join(source, "router.ex"), "utf8")) }, "AuthController"],
+  [`lib/${app}_web/router.ex`, new RegExp(`      get "/ui", ${module}Web\\.UiController, :show\\n`), { before: `      get "/login/:name", ${module}Web.DevLoginController, :show\n` }, "DevLoginController"],
+  ["test/support/conn_case.ex", new RegExp(`      import ${module}Web\\.ConnCase\\n`), { after: `      import ${module}Web.SignIn\n` }, `${module}Web.SignIn\n`],
+]
+if (options["--lang"]) edits.push([layout, /<html lang="[^"]*"/, { instead: `<html lang="${lang}"` }, `<html lang="${lang}"`])
+
+const changed = new Map()
+const lost = []
+for (const [path, place, put, done] of edits) {
+  const text = changed.get(path) ?? (existsSync(at(path)) ? read(path) : "")
+  if (text.includes(done)) continue
+  if (!place.test(text)) lost.push(`${path}: no ${place.source}`)
+  else changed.set(path, text.replace(place, found => put.instead ?? (put.before ?? "") + found + (put.after ?? "")))
+}
+if (lost.length > 0) stop(`the project has changed where the sign-in goes, nothing is changed:\n  ${lost.join("\n  ")}\nPut these lines back, or add the sign-in by hand from ${source}`)
+
+// the versions that were tested together; a package the project has already stays at its own
+const line = /^ {2}"([^"]+)": .*$/gm
+const lock = new Map([...readFileSync(join(source, "mix.lock"), "utf8").matchAll(line), ...read("mix.lock").matchAll(line)].map(([text, name]) => [name, text.replace(/,?$/, ",")]))
+changed.set("mix.lock", `%{\n${[...lock].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, text]) => text).join("\n")}\n}\n`)
+
+const started = Date.now()
+const step = words => console.log(`→ ${words} (${((Date.now() - started) / 1000).toFixed(0)}s)`)
+step(`the sign-in of ${module}: registration ${registration}, words ${hasWords ? lang : "en"}`)
+for (const [path, text] of [...files, ...changed]) {
+  mkdirSync(dirname(at(path)), { recursive: true })
+  writeFileSync(at(path), text)
+}
+
+function run(command, env = {}) {
+  const { status, stdout, stderr } = spawnSync("bash", ["-c", command], { cwd: root, env: { ...process.env, ...env }, encoding: "utf8", maxBuffer: 1 << 28 })
+  return { ok: status === 0, output: stdout + stderr }
+}
+function must(command, env, next = "run add-login again: it goes on from here") {
+  step(command)
+  const { ok, output } = run(command, env)
+  if (!ok) stop(`${output.split("\n").slice(-30).join("\n")}\nfailed: ${command}. Mend it, then ${next}`)
+}
+
+// hex.pm is not always reachable directly: once more through the local proxy, as new-app does
+step("mix deps.get")
+if (!run("mix deps.get").ok) {
+  const proxy = process.env.NEW_APP_PROXY ?? "http://127.0.0.1:10808"
+  const listens = await new Promise(done => {
+    const socket = connect(new URL(proxy).port, new URL(proxy).hostname, () => done(socket.destroy() && true)).on("error", () => done(false))
+  })
+  must("mix deps.get", listens ? { HTTP_PROXY: proxy, HTTPS_PROXY: proxy, http_proxy: proxy, https_proxy: proxy } : {})
+}
+must("mix ash.codegen add_login")
+// from here the sign-in is in the project, and a second run would not touch it
+must("mix format", {}, "run it again, and mix ash.migrate")
+must("mix ash.migrate", {}, "run it again: the rest is done")
+// the skills of the new libraries, so that the first mix precommit has nothing to rewrite
+must("mix usage_rules.sync --yes", { MIX_ENV: "test" }, "commit: mix precommit runs it too")
+step("done")
+
+const port = /System\.get_env\("PORT", "(\d+)"\)/.exec(read("config/runtime.exs"))?.[1] ?? "4000"
+console.log(`
+The first person, and a new password for whoever forgot theirs (it is printed):
+  here       mix run -e '${module}.Release.give_password("anna@example.com")'
+  a release  bin/${app} eval '${module}.Release.give_password("anna@example.com")'
+${registration === "open" ? "  or the page  /register, open to anybody" : "Nobody registers: there is no page and no route."}
+
+Pages: /sign-in${registration === "open" ? ", /register" : ""}, /account (another password, sign out). Link /account from your screens.
+A screen that needs a person goes into the scope of :signed_in in lib/${app}_web/router.ex;
+in a test it is opened by sign_in(conn, "anna").
+Every word is in assets/vue/login-words.ts${hasWords ? "" : `: there is no "${lang}" set, it is English, translate it`}.
+In dev http://localhost:${port}/dev/login/anna is signed in as anna@example.com, and so are bin/walk and bin/shot.mjs --as anna.
+A server that runs has to be started again. Then: mix precommit, commit.`)

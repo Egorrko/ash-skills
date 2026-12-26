@@ -167,6 +167,28 @@ dependency-cruiser template's `no-npm-cn` rule keeps it from coming back.
 
 **Verify.** `grep -r 'from "cn"' assets/components` and `npm ls cn` find nothing.
 
+## ash_authentication's installer does not fit the starter
+
+Observed 2026-12-26 against ash_authentication 4.15.4, ash_authentication_phoenix 2.17.4, assent 0.2.13.
+
+**Symptom.** After `mix igniter.install ash_authentication ash_authentication_phoenix --auth-strategy password`:
+registration is open to anybody; the sign-in pages have the library's own look and English errors; the
+release asks for a `TOKEN_SIGNING_SECRET` that `bin/verify` does not know; there is no
+`/dev/login/:name` for `bin/walk` and `bin/shot.mjs`; the generated senders call for mail the starter
+does not have; `hex.audit` is red on CVE-2026-117656 in assent.
+
+**Workaround.** `bin/add-login` instead: pages of the project's own, a signing key made from
+`SECRET_KEY_BASE`, registration by a required option. The advisory concerns Sign in with Apple alone. Its
+fix is in assent 0.3.2, and ash_authentication 4 holds assent below 0.3 (5.0, a release candidate, allows
+0.4), so the command puts that one CVE into `ignore_advisories`, and a test of the project fails when a
+resource signs in with Apple.
+
+A page of the library's own that is added later (a password reset) needs
+`@source "../../deps/ash_authentication_phoenix";` in `assets/css/app.css`, or it ships unstyled.
+
+**Verify.** `mix precommit` and `bin/verify` right after the command, with either registration. With an
+ash_authentication that allows assent 0.3.2: take the exception and its test out of `login/`.
+
 ## ash_cloak installs no vault
 
 Observed 2026-11-23 against ash_cloak 0.5.0, cloak 1.1.4.

@@ -51,8 +51,8 @@ nobody cites stays out. "Always" rows are the stack itself.
 | `graphql` | `ash_graphql` | | A GraphQL contract stays part of the product. A new LiveVue UI needs none. |
 | `json_api` | `ash_json_api` | | An external or mobile client depends on the contract. |
 | `ash_typescript` | `ash_typescript` | `--framework react` | A typed RPC client outside LiveView is genuinely wanted, which contradicts LiveView owning state. Rejected for form generation: codegen always lands an RPC client and public `typescript_rpc` config; zod schemas reflect attributes only, so action validations diverge; schemas carry no control metadata (a color and a name are both `z.string()`). |
-| `password_auth` | `ash_authentication`, `ash_authentication_phoenix` | `--auth-strategy password` | The product supports it. Pick strategies from actual behavior, one argument per strategy. |
-| `magic_link_auth` | same | `--auth-strategy magic_link` | Same. |
+| `password_auth` | `ash_authentication`, `ash_authentication_phoenix`, `bcrypt_elixir` | `bin/add-login <path> --registration open\|closed`, not the installer (`INSTALLER_DEFECTS.md`) | The product supports it. `product/access.md` says who may register. |
+| `magic_link_auth` | same | `--auth-strategy magic_link` | The product supports it. Pick strategies from actual behavior, one argument per strategy. |
 | `api_key_auth` | `ash_authentication` | `--auth-strategy api_key` | Same. |
 | `oauth` | `ash_authentication`, `ash_authentication_phoenix` | manual setup | Same. Provider credentials are runtime variables; they go in the handoff. |
 | `swoosh` | `swoosh` | `mix igniter.install swoosh`, or the senders `ash_authentication` generates | The product sends mail (a magic link, a confirmation, a notification). The starter has no `Mailer`: phx.new's one was never called. Its adapter and credentials are runtime variables; `config/test.exs` sets `Swoosh.Adapters.Test`. |

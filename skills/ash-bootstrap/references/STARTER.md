@@ -20,7 +20,9 @@
 - `bin/verify`: the gate, the prod build, the release booted against a scratch database until `/health` answers 200; `--docker` adds the image build.
 - `README.md`: a short setup and run page, rewritten per project.
 
-`bin/new-app` puts `templates/claude/CLAUDE.md` at the root, for B2 to fill. Not included, written per project: `.claude/skills/next-slice/`, the domain, the dev login.
+`bin/new-app` puts `templates/claude/CLAUDE.md` at the root, for B2 to fill. Not included, written per project: `.claude/skills/next-slice/`, the domain.
+
+`bin/add-login` adds the sign-in by email and password to a project; what it adds is in `login/`: `common/` for every project, `open/` for an open registration, `words/` by language, `router.ex` and `release.ex` as parts of these files, `mix.lock` with the versions tested together. A line between `[open]` and `[/open]` (or `closed`) is for that choice alone. A project without a sign-in has none of it, not even the packages.
 
 - The running app for an agent: `tidewave` in dev (`plug Tidewave, toolbar: false` above the code reloader) behind `bin/app` (`eval`, `sql`, `logs`, `docs`, `where`). The command finds the server by its working directory, so each copy and each subagent in it gets its own app; there is no `.mcp.json`, because an MCP server belongs to the whole session and subagents would share it. It answers localhost only: a request by the tailnet name gets 403. The toolbar is off because it covers the page and takes the clicks of a browser script.
 - Screens on Ash actions: `ash_live_vue` at an exact commit (`mix.exs`), its compiler and config, the `ash_once_marks` migration, the `ash-who` meta tag in the root layout. The demo `/dev/vue_demo` is the pattern: `lib/app_template_web/live/vue_demo_live.ex`, its in-memory resource in `vue_demo/`, a sample, a screen test and a component test. Delete all of them once the first real screen has its own.
@@ -54,5 +56,5 @@ Monthly, or when a stack package releases a major version:
 1. Follow `MANUAL_BOOTSTRAP.md` M1–M3 into a scratch project named `app_template`, with exactly the starter's feature set (`ash_oban`, `oban_web`, `live_vue`), applying `INSTALLER_DEFECTS.md` and recording which entries still reproduce.
 2. Carry over what the starter adds beyond the generators: `/health`, the port-generic config, the runtime artefacts, `bin/verify`, the split alias group in `lib/app_template_web.ex`, `dev/`, `test/support/eventually.ex`, `config/database_suffix.exs`, `bin/rift-db`, `bin/gate` with the `precommit` alias, `bin/test-partitioned`, `bin/copy`, `bin/walk`, `.rift.toml`, `.up.toml`, `mise.toml`, `README.md`, the `AGENTS.md` symlink, and the design kit: `docs/ui.md`, `assets/css`, `assets/fonts`, `assets/components/ui`, `assets/vue/dev`, `assets/vue/samples.test.ts`, `dev/app_template_web`.
 3. Replace `starter/` with it, excluding `_build`, `deps`, `node_modules`, `priv/static/assets`, `log`.
-4. `bin/new-app` into two scratch names (`demo_shop`, `zulu_app`), `bin/verify` in each: both green. Then drop their databases.
+4. `bin/new-app` into two scratch names (`demo_shop`, `zulu_app`), `bin/verify` in each: both green. Then `bin/add-login`, open in one and closed in the other, and `bin/verify` again; newer versions of its packages go into `login/mix.lock`. Then drop their databases.
 5. Update the versions above, `mise.toml` with the `Dockerfile` ARGs, and `INSTALLER_DEFECTS.md`; bump the plugin version.

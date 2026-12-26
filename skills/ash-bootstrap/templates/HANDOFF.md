@@ -130,5 +130,7 @@ request outside `docs/product/` becomes a feature the same way. `/next-slice` wi
 list of remarks runs them as a batch; `review` and `acceptance` run the review and
 the acceptance against `docs/product/`.
 
+The first person, with authentication: `<the command that add-login printed for a release>`.
+
 Dev login, with authentication: while `mix phx.server` runs, open
 `http://localhost:<PORT>/dev/login/<name>` to see any screen as that user.

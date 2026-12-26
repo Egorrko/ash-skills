@@ -68,9 +68,9 @@ animation, `echarts` with `vue-echarts` for charts.
   styling systems in one product drift apart on the first screen.
 - Tailwind scans only the paths `app.css` names with `@source`
   (`source(none)`): `../vue`, `../components`, `../lib` and the web layer. A
-  package that renders its own markup adds its directory, with authentication
-  `@source "../../deps/ash_authentication_phoenix";`, or its sign-in pages ship
-  unstyled.
+  package that renders its own markup adds its directory, or its pages ship
+  unstyled. The sign-in of `bin/add-login` is made of the project's own parts and
+  needs no line.
 - SSR is off: `config :live_vue, ssr: false`, one Vite build, no `js/server.js`.
   The dead render is a skeleton with the Vue mount point, and data arrives after
   the connected mount (`start_async`), so a read is not paid for twice. In-VM
