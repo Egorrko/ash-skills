@@ -6,7 +6,7 @@
   "plugins": [
     {
       "name": "onefire",
-      "description": "Replatform an app or design a new one onto Phoenix + Ash + LiveVue: analysis, bootstrap with a quality harness, then vertical slices.",
+      "description": "Your agent writes business apps on Phoenix, Ash and Vue: permissions, types and live screens follow from one declaration, and machine checks catch what agents get wrong. Skills to design or move an app, and a tested starter.",
       "version": "0.4.0",
       "source": "./",
       "category": "development",

@@ -1,60 +1,75 @@
 # Onefire
 
-**One fire, every screen.** Your coding agent builds web apps where every screen is live, and there is no API to write.
+**One fire, every screen.** A stack for business apps that a coding agent writes: roles, statuses, approvals, background
+jobs, many people working on the same data.
 
-You say what you want. The agent makes a real product: many people at once, rights, background
-jobs, tests. Works with Claude Code, Codex and any agent that reads `SKILL.md` skills.
+You say what you want. The agent writes the rules once, on the data. Permissions, types, live screens and most of the
+checks follow from them, so there is little code, and a machine finds the mistakes agents usually make. Works
+with Claude Code, Codex and any agent that reads `SKILL.md` skills.
 
 ![Two browsers side by side. Mia, a waiter, adds an order; it appears on the screen of Leo, the cook. Leo marks it ready; Mia sees it.](docs/live.gif)
 
-Two people, two browsers, recorded from the running app. The order is on the other screen in about 60 ms on one machine. Nobody
-pressed refresh, and nobody wrote code to send it across. We stopped the server for half a minute and pressed Add:
-when it came back, the order arrived by itself, on both screens.
+Two people, two browsers, recorded from the running app. The order reaches the other screen in about 60 ms on one machine.
+Nobody pressed refresh, and nobody wrote code to send it across: that part comes for free.
 
-## The idea: the app lives on the server
+[Start](#start) · [The code](#the-code-of-that-screen) · [You don't know Elixir?](#you-dont-know-elixir-does-it-matter) · [When not to take it](#when-not-to-take-it)
 
-In a usual web app every browser holds its own copy of the data. Most of the work is keeping the
-copies equal: endpoints, fetching, a cache, loading states, invalidation, a websocket on top.
+## Week four
 
-Here there is one fire, and everybody sits around it. Think of a multiplayer game: the world is on the server, and each player's window shows a part of it. An app works the same way: **each open screen is a small process on the server that knows what
-this person sees.** When something changes, the server sends each browser the difference, and the
-browser draws it.
+Any stack looks good on day one. So we took the small app above and gave it the kind of request that comes in week four:
 
-![The usual app: the browser holds a copy of the orders, their type, loading states and refetching, the server has routes, checks and socket events. Here: the server holds the order and the screen of each person, a browser only draws.](docs/idea.png)
+> We are opening a second restaurant. Waiters and cooks see only the orders of their own place. A manager sees both and
+> changes nothing. A waiter can cancel an order, but only while it is still cooking, even if the cook presses Ready at the
+> same moment. And I want to see who did what on each order, and when.
 
-| What you usually write | Here |
-|---|---|
-| REST or GraphQL endpoints, and a client for them | no endpoint: the screen names the actions a person may call |
-| React Query, Redux, cache invalidation | nothing to invalidate: the server knows what changed |
-| a websocket server, channels, subscriptions | `on: [Order]` |
-| the type of an order on both sides | declared once, the TypeScript is generated |
-| "may this person do it?" in every route | a rule of the order itself, for every way in |
-| Redis, a queue, a cron service | the same process, and PostgreSQL |
+An agent built it. The commit, counted by `git`:
 
-If you know something close: it is like the live queries of Firebase or Convex, but on your own server
-and PostgreSQL. It is like Phoenix LiveView or Livewire, but the screens are Vue and TypeScript.
+| | Files | Lines added |
+|---|---|---|
+| Product code, written by hand | 8 | 158 |
+| of it, code to keep open screens up to date | 0 | 0 |
+| Tests | 6 | 192 |
+| Generated: migration, snapshots, types | 7 | 550 |
+
+The parts that usually go wrong are the shortest. Who sees which order is one rule on the order, and it covers the list, the
+buttons and any job that acts for a person:
+
+```elixir
+policy action_type([:read, :update]) do
+  authorize_if expr(place_id == ^actor(:place_id))
+  authorize_if actor_attribute_equals(:role, :manager)
+end
+```
+
+"Ready" and "Cancel" pressed at the same moment is one line in each action. It becomes a condition of the SQL
+`UPDATE`, so exactly one of them wins:
+
+```elixir
+change filter(expr(status == :cooking))
+```
+
+In a typical API and SPA codebase the same request touches the filter of every query that returns orders, the check in every
+route that changes one, the choice of who gets each socket event, the payload of that event, the client's types and its
+cache. Each is easy to write. The one that was missed looks fine until the wrong person opens the page. We did not build that
+version, so there is no number for it here; [the whole diff of ours](docs/week-four.md) is in the repo, to compare with your own stack.
 
 ## "Agents write the code now. Why care about the stack?"
 
-Because what the stack does not do, the agent has to write. And read again before every change, and keep
-in agreement, for as long as the app lives.
+Because what the stack does not do, the agent has to write, read again before every change, and keep consistent for as long
+as the app lives.
 
-Take one wish: the cook sees a new order at once. In a usual app that is an endpoint, a check of rights, a
-type, a cache, a socket event and a subscription. "Just add a websocket" is one of the six: a
-socket is a pipe. Who gets the message, may they see it, what does the screen do with it, and what was missed
-while the phone slept is still code. An agent writes all of it in a minute. Next week you add
-a field to the order. Those places have to change together, and the one it missed looks fine until two people
-are online.
+And because fewer and fewer people read that code. "Take Python, you can read it" is a good argument if you do read
+it. If you don't, the choice is between two kinds of unread code:
 
-Here the live part is `on: [Order]`, and a new field is a line in each of the three files below. When they
-disagree, a check says so, with the line, before anybody opens the page.
+- the agent wrote the code, wrote the tests for it, and says everything is green;
+- the agent wrote the code, and types, permissions, races and the contract between server and browser are checked by tools it did not write.
 
-**You used to choose a stack by how pleasant it is to type. Now you choose it by how much is left to get
-wrong, and by who notices.**
+**You used to choose a stack by how pleasant it is to type. Now you choose it by how much is left to get wrong, and by who
+notices.**
 
-**A mistake is caught by a machine, not by you.** One command, `mix precommit`, compiles, tests, and checks
-types, rights, design and security. On a fresh project it takes about 30 seconds on an 8-core desktop. The errors are written for the
-one who has to fix them:
+**One command checks everything.** `mix precommit` compiles, tests, and checks types, permissions, design and security. It takes
+about 30 seconds on a fresh project on an 8-core desktop, and 81 seconds on the restaurant after week four, on a busy one. The errors
+are written for whoever has to fix them:
 
 ```
 error: act :several hides :usre_id, the action takes no such input
@@ -63,18 +78,59 @@ error: act :several hides :usre_id, the action takes no such input
    = help: did you mean :user_id?
 ```
 
-**Two of the tests you rarely meet.** One opens every screen as each kind of person, tries the ids of others, and
-keeps who sees and does what as a table in git: access opened by accident is a changed line. The other presses
-each button eight times at once, and finds what goes through twice.
+**Who can see and do what is a table in git.** A test opens every screen as each kind of person, tries other people's ids, and
+writes down the result. We loosened the rule from week four the way a hurried agent might, to "anyone signed in can
+read orders". It compiles and it runs. The test did not pass, and this is part of what it printed (the list of fields is cut):
 
-**Even a small model gets there.** We gave the starter to a free one, DeepSeek V4.1 Flash, with a few
-sentences about a workshop that lends its tools. In 35 minutes, with no help, it made a working app:
-sign-in, rights, live updates, every check green.
+```diff
+  waiter   cook     other_waiter  manager  nobody
+- sees     sees     -             sees     no page  orders, ramen
+- -        -        sees          sees     no page  orders, other_tart
++ sees     sees     sees          sees     no page  orders, ramen
++ sees     sees     sees          sees     no page  orders, other_tart
+```
 
-**Then another agent tries to break it.** After every feature a fresh one, that did not write the code, goes at
-it: as a stranger, eight times at once, with a screen left open.
+You can review that without knowing any Elixir: a waiter now sees the other restaurant's orders.
+
+**Every button is pressed eight times at once.** Another test compares that with eight presses in a row. When we moved
+the "still cooking" check from the database into code, it reported (shortened):
+
+```
+act :cancel (Order.cancel)
+  one after another: 1 of 8 carried out, then "is no longer cooking"
+  at once:           8 of 8 carried out
+```
+
+**Can you add the same tests to FastAPI or Express?** You can write them for the routes you remember. The hard part is the
+list: a route, a socket event and a background job are separate pieces of code, and nothing says which records each
+one returns or whom it should refuse. Here a screen declares its data and its actions, so a test can walk through all of them, and
+a screen that is missing from the table fails the build. A handwritten controller is still possible. The table does not cover it, but the
+rules on the data do, and calling the database directly or switching the rules off fails a check unless the file is listed with a reason.
+
+## How it works
+
+In a typical web app every browser holds its own copy of the data, and much of the work is keeping the copies equal.
+Here there is one fire, and everybody sits around it. Think of a multiplayer game: the world is on the server, and each player's
+window shows a part of it. **Each open screen is a small process on the server that knows what this person sees.** When
+something changes, the server sends each browser the difference, and the browser draws it.
+
+![The usual app: the browser holds a copy of the orders, their type, loading states and refetching, the server has routes, checks and socket events. Here: the server holds the order and the screen of each person, a browser only draws.](docs/idea.png)
+
+| What you usually write | Here |
+|---|---|
+| "may this person do it?" in every route | a rule on the order itself, for every way in |
+| REST or GraphQL endpoints, and a client for them | no endpoint: the screen names the actions a person may call |
+| the type of an order on both sides | declared once, the TypeScript is generated |
+| React Query, Redux, cache invalidation | nothing to invalidate: the server knows what changed |
+| a websocket server, channels, subscriptions | `on: [Order]` |
+| Redis, a queue, a cron service | the same process, and PostgreSQL |
+
+If you know something close: the live part is like Firebase or Convex, but on your own server and PostgreSQL. It is like Phoenix LiveView
+or Livewire, but the screens are Vue and TypeScript.
 
 ## The code of that screen
+
+This is the app from the GIF, before week four.
 
 **What an order is,** and who may do what with it. The database migration is generated from it.
 
@@ -123,8 +179,9 @@ defmodule Kitchen.Orders.Order do
 end
 ```
 
-**What the screen shows** and what a person may call from it. `on: [Order]` is all the realtime
-there is.
+`status` has no `public?: true` on purpose: nobody sets it from outside, only `mark_ready` changes it.
+
+**What the screen shows,** and what a person may call from it. `on: [Order]` is all the realtime there is.
 
 ```elixir
 defmodule KitchenWeb.OrdersLive do
@@ -157,11 +214,14 @@ defmodule KitchenWeb.OrdersLive do
 end
 ```
 
-**How it looks:** ordinary Vue. `act.mark_ready` is a typed function, generated from the order. This is the
-list, without the imports and the form. The button is hidden from a waiter for comfort; what stops one is the policy above.
+**How it looks:** ordinary Vue, shown here without the form and the other imports. `ordersLive` is generated by `mix compile`
+from the screen above, so `act.mark_ready` is a typed function. The button is hidden from a waiter for convenience; what
+stops them is the policy.
 
 ```vue
 <script setup lang="ts">
+import { ordersLive } from "@/lib/screens/orders-live"
+
 type Order = { id: string; table: number; dish: string; status: "cooking" | "ready" }
 const props = defineProps<{ role: "waiter" | "cook"; orders: Order[] }>()
 const { data, act, error } = useScreen(ordersLive, props)
@@ -177,7 +237,58 @@ const { data, act, error } = useScreen(ordersLive, props)
 </template>
 ```
 
-You do not have to know Elixir to start. You will want to read it, and it reads like the above.
+## You don't know Elixir. Does it matter?
+
+Less than it seems. You have just read most of what there is to read: short declarations of who may do what. An agent writes
+them, and the interface is ordinary Vue and TypeScript.
+
+**"But models know Python better."** They do. Here they rely on it less:
+
+- the project carries its own instructions for Ash, Phoenix and Vue screens, built from the exact library versions it uses, and a
+  hook reminds Claude Code which one to load before an edit;
+- there is one way to build a screen, not ten;
+- a wrong name or input stops the compiler, with the line and the fix, as in the example above.
+
+We gave the starter to a free model, DeepSeek V4.1 Flash, with a few sentences about a workshop that lends its tools. In 35
+minutes, with no help, it made a working app: sign-in, permissions, live updates, every check green. The rules for tools and loans
+came to 221 lines, and the server side of the screen to 80. That was one run, not a benchmark.
+
+**What Elixir gives you.** It runs on the Erlang VM, which was built for telephone exchanges: many connections, and no stopping. We
+measured a production build of the app above on a desktop with a Ryzen 7 5800X:
+
+- **One failure stays one failure.** Every screen, request and job is a separate process with its own memory. With 2,000 screens open
+  we killed one; the other 1,999 did not notice. In a real crash the browser reconnects and gets a new screen.
+- **Heavy work does not freeze the rest.** The VM takes the processor away from a busy process by itself, so there is no event
+  loop to block. Adding an order took 8 ms on an idle server, and 9 ms with 32 busy loops running on its 16 threads.
+- **One server process uses every core.** Screens, background jobs and scheduled tasks live in it together. Each open screen took about 0.35 MB, connection
+  included.
+- **You can ask the running app.** `bin/my_app rpc` runs a line of code inside production. This one lists every open screen, and
+  `Phoenix.LiveView.Debug.socket(pid)` shows what a person has on theirs:
+
+  ```
+  bin/my_app rpc 'IO.inspect(Phoenix.LiveView.Debug.list_liveviews())'
+  ```
+
+  An agent can find out why something is stuck without adding logs and deploying again. It is a full shell, not a read-only one, so
+  decide who gets it. In development `bin/app eval`, `sql` and `logs` do the same.
+
+These are ideas people usually meet in a textbook. Here you meet them in your own product, a few lines at a time.
+
+## Questions a reviewer asks
+
+**Does `on: [Order]` run a query for every screen on every click?** Every screen showing orders reads them again, under its own
+person's rights, but not all at once. Changes within 50 ms are read together, at most half of the database pool is used for it,
+and the slower a query is, the longer the pause before the next one. With 1,000 screens open on a list of 200 orders, one new
+order reached half of them in 0.6 s and the last one in 1.3 s, with 5 reads at a time. `on: [{Order, place_id: ...}]` wakes only the
+screens of one place, and only the difference goes to the browser.
+
+**What happens to a click when the connection drops?** With `once: true` the browser keeps it, through a page reload too, and
+repeats it until the server answers. Each click has an id, saved in the same transaction as the change, so a repeat gets the
+first answer instead of a second order. We stopped the server for half a minute and pressed Add: when it came back, the order
+arrived on both screens. The rules are checked when the click arrives. If it is refused, the person sees why, and
+what they typed stays in the form. After a minute without a connection it is refused rather than sent late.
+
+**What if Ash is too slow for one query?** Write SQL for that one; the screen and its actions stay the same.
 
 ## Start
 
@@ -206,29 +317,30 @@ feature. Every command, the checks and the files: [the guide](docs/guide.md).
 
 ## What is in the box
 
-- **A project that is ready on day one:** about half a minute from the command to an app that runs and passes its checks.
-- **Sign-in** by email and password, with one command, when the product needs it.
-- **Parts for the screens** (shadcn-vue, Tailwind), and a way to give each product a look of its own, so that
-  they do not all come out the same.
-- **Eyes for the agent:** it opens the pages as any user, takes screenshots and reads the errors of the browser.
+- **A project that is ready on day one:** about half a minute from the command to a running app that passes its checks.
+- **Sign-in** by email and password, added with one command when the product needs it.
+- **UI components** (shadcn-vue, Tailwind), and a way to give each product its own look, so that they do not all
+  look the same.
+- **Eyes for the agent:** it opens pages as any user, takes screenshots and reads browser errors.
+- **A second opinion:** after every feature a fresh agent that did not write the code tries to break it.
 - **A release** in a Docker image, for Swarm, Kubernetes or a plain server.
 
-Underneath: [Elixir](https://elixir-lang.org) and [Phoenix](https://phoenixframework.org) (a server made for
-many live connections), [Ash](https://ash-hq.org) (data, actions and rights in one declaration),
-[LiveVue](https://github.com/Valian/live_vue) and [`ash_live_vue`](https://github.com/Egorrko/ash_live_vue)
-(the Vue screens on top).
+Underneath: [Elixir](https://elixir-lang.org) and [Phoenix](https://phoenixframework.org) (the server),
+[Ash](https://ash-hq.org) (data, actions and permissions in one declaration), [LiveVue](https://github.com/Valian/live_vue) and
+[`ash_live_vue`](https://github.com/Egorrko/ash_live_vue) (the Vue screens on top). Onefire puts them together for agents and adds the
+checks, the skills and the starter.
 
 ## When not to take it
 
-- **It must work offline.** A screen needs its server. A short break is survived, a day without a network is not.
+- **It must work offline.** A screen needs its server. A short break is fine, a day without a network is not.
 - **The server is far from people.** A click goes to the server and back. A change can be shown at once and
-  taken back on a refusal (`instant: true`), the rest feels the distance.
+  taken back if it is refused (`instant: true`), but everything else feels the distance.
 - **You need a native mobile app,** or a public API is the product. Ash can serve one; this starter does not set it up.
 - **It is a site of articles.** A static generator is simpler.
-- **Your team will not read Elixir.** The checks replace reading every line, not understanding the system
-  when it breaks at night.
+- **People on your team review every line by hand, and none of them wants to learn Elixir.** If agents write and the checks
+  review, this matters much less, but somebody still has to understand the system when it breaks.
 
-It is young: names and options still change. macOS is not supported yet.
+It is young: names and options still change, and the screen library has one author. macOS is not supported yet.
 
 ## License
 
