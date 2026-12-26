@@ -2,6 +2,7 @@
 // .vue file but not its template, and oxlint's type-aware rules (oxlint-tsgolint) skip
 // .vue files. So this file has the template rules of eslint-plugin-vue, the
 // accessibility rules a template can break, and the type-aware rules for <script> in .vue.
+import { plugin as shadcn } from "@shadcn/lint"
 import vue from "eslint-plugin-vue"
 import a11y from "eslint-plugin-vuejs-accessibility"
 import vueParser from "vue-eslint-parser"
@@ -25,6 +26,50 @@ const typeRules = {
   "@typescript-eslint/require-array-sort-compare": ["error", { ignoreStringArrays: true }],
   "@typescript-eslint/prefer-find": "error",
   "@typescript-eslint/no-unnecessary-template-expression": "error",
+}
+
+// The design kit (docs/ui.md): a screen is made of the parts of components/ui on the tokens of
+// css/tokens.css. Each message names what to write instead. An exception is a block at the end of
+// this file, with its reason.
+const CONTROLS = "^(Button|Input|Textarea|SelectTrigger|SelectItem|Checkbox|Switch|DropdownMenuItem)$"
+const BOXES = "^(Card|CardHeader|CardContent|CardFooter|DialogContent|SheetContent|Empty|EmptyContent|FieldSet|FieldGroup|ItemGroup)$"
+
+/** The steps of spacing that are not in the row 0, 0.5, 1, 2, 3, 4, 6, 8, 12, 16, and their neighbours. */
+const STEPS = { "1.5": "1 or 2", "2.5": "2 or 3", "3.5": "3 or 4", 5: "4 or 6", 7: "6 or 8", 9: "8", 10: "8 or 12", 11: "12", 13: "12", 14: "12 or 16", 15: "16", "[0-9]+.(25|75)": "the nearest of them" }
+
+/** Finds a class by a regular expression in class="..." and in :class. */
+const classes = (pattern, message) => ["VLiteral", "VExpressionContainer Literal", "VExpressionContainer TemplateElement"].map(node => ({
+  selector: `VAttribute:matches([key.name='class'], [key.argument.name='class']) ${node}[${node.endsWith("TemplateElement") ? "value.raw" : "value"}=/${pattern}/]`,
+  message,
+}))
+
+const kit = {
+  "vue/no-restricted-syntax": ["error",
+    { selector: "VElement[rawName='button']", message: "Take <Button> from @/components/ui/button; a row that is pressed whole is <Item as=\"button\">." },
+    { selector: "VElement[rawName='input']:not(:has(VAttribute[key.name='type'][value.value='hidden']))", message: "Take <Input>, <Checkbox> or <Switch> from @/components/ui, inside a <Field>." },
+    { selector: "VElement[rawName='textarea']", message: "Take <Textarea> from @/components/ui/textarea, inside a <Field>." },
+    { selector: "VElement[rawName='select']", message: "Take <Select> from @/components/ui/select, inside a <Field>." },
+    { selector: "VElement[rawName='dialog']", message: "Take <Dialog> or <Sheet> from @/components/ui." },
+    { selector: "VAttribute[directive=false][key.name='style']", message: "Write Tailwind classes on the tokens of css/tokens.css instead of a style; a value that is computed goes in :style." },
+    ...Object.entries(STEPS).flatMap(([step, near]) => classes(
+      String.raw`(^|[\s:!-])([pm][trblxyse]?|gap|gap-[xy]|space-[xy])-${step.replace(".", "[.]")}(?![\d.])`,
+      `Spacing ${/^[\d.]+$/.test(step) ? `step ${step}` : "in quarters"} is outside the row 0, 0.5, 1, 2, 3, 4, 6, 8, 12, 16: write ${near}.`,
+    )),
+    ...["destructive", "success", "warning"].flatMap(state => classes(
+      `^(?!.*bg-${state}).*text-${state}-foreground`,
+      `text-${state}-foreground is the text on a bg-${state} fill. On the page write text-${state}.`,
+    )),
+  ],
+  "shadcn/no-restyle": ["error", {
+    allow: ["layout"],
+    contracts: [
+      { pattern: CONTROLS, allow: ["layout"], deny: ["h-*", "min-h-*", "max-h-*", "size-*"], message: { layout: "<{{component}}> has its height from the token --control, 44 px under a finger: drop \"{{className}}\"; for another height take its size prop." } },
+      { pattern: BOXES, allow: ["layout", "spacing"] },
+    ],
+  }],
+  "shadcn/no-raw-colors": ["error", { message: "\"{{className}}\" is not a colour of the kit. Write bg-card, bg-muted, bg-primary, text-muted-foreground, text-destructive, text-success, text-warning (css/tokens.css); a new role is a token there and in every css/looks/*.css." }],
+  // a grid says its columns in place
+  "shadcn/no-arbitrary-values": ["error", { allow: ["grid-cols-*", "grid-rows-*"] }],
 }
 
 export default [
@@ -79,5 +124,11 @@ export default [
     },
     plugins: { "@typescript-eslint": tseslint.plugin },
     rules: typeRules,
+  },
+  {
+    files: ["assets/**/*.vue"],
+    plugins: { shadcn },
+    settings: { shadcn: { note: "How screens are made: docs/ui.md." } },
+    rules: kit,
   },
 ]

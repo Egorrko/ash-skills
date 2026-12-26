@@ -24,6 +24,7 @@ or docs/product/, not here.>
 The checks hold most of this; know it before you write.
 
 - **A screen** is `use AshLiveVue`: `data` for what it shows, `act` for what a person does, an Ash action behind each; Vue calls them with `useScreen`. A `handle_event` is only for what is not a record, and its `pushEvent` goes through `useLiveEvents`.
+- **The design kit** draws the screen: the parts of `assets/components/ui` on the tokens, all on `/dev/ui`. Read `docs/ui.md` before a new screen, a new part or a change of the look. One main action per screen; a name is shown in full, with at most two actions beside it and the rest under "More"; a list has an empty state.
 - **LiveView and Vue** share a contract (`live_vue_contract`): fix the side that is wrong. `assets/vue/contract*.json` and `assets/lib/screens/` are generated and committed.
 - **Ash.** Product code reaches the database through Ash actions, with the actor, so the policies decide. A domain lists by name whom it calls and what it exports (`use Boundary`); a cycle means the behavior belongs elsewhere. Migrations are generated, `mix ash.codegen <name>`; by hand only for data.
 - **Client logic** that is more than markup is a `.ts` module with a vitest test.
@@ -49,7 +50,7 @@ names each hit, and the owner may revert it later.
 
 ## Look at the screen
 
-- A new screen starts as its Vue component on sample data in its own branch, the owner judges it live, then it gets real data.
+- A new screen starts as its Vue component and its `<Screen>.sample.ts` in its own branch, the owner judges it on `/dev/ui`, then it gets real data.
 - The owner's mockups (Figma frames, sketches) go to `docs/notes/design/<date>-<screen>`: a guide to content and states; a difference is a defect only where the result is worse.
 - A visual change is checked by its screenshot: `node bin/shot.mjs <path> out.png`, signed in `--as <name>`, phone `--size 390x844`. Read the image and the console errors it prints.
 - A fresh worktree becomes a working copy with `bin/copy`: dependencies, build, ports and databases of its own. Start its server on the ports of its `.env`: `set -a; . ./.env; set +a; mix phx.server`.

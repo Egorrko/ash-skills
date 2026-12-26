@@ -44,6 +44,19 @@ defmodule AppTemplateWeb.Layouts do
   end
 
   @doc """
+  The look of the page (`assets/css/looks/<name>.css`, docs/ui.md): the project's one, from
+  `config :app_template, :look`; where the dev routes are, `?look=<name>` tries another on any page.
+  """
+  def look(conn), do: preview(conn, "look") || Application.fetch_env!(:app_template, :look)
+
+  # `?theme=dark` too: a screenshot of either theme without touching the stored choice
+  if Application.compile_env(:app_template, :dev_routes) do
+    defp preview(conn, name), do: conn.query_params[name]
+  else
+    defp preview(_conn, _name), do: nil
+  end
+
+  @doc """
   The URL of a built asset for `PhoenixVite.Components.assets` in the root layout.
 
   Dev: the Vite server's absolute URL; a page opened from another machine by its tailnet

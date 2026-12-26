@@ -67,7 +67,7 @@ A feature runs from user-visible start to user-visible finish. It is not a layer
 
 Every rule of `CLAUDE.md` "Done means green" applies; this skill does not repeat them. Deterministic business rules stay in deterministic Elixir. Stack decisions already recorded in `docs/product/architecture.md` and `docs/product/decisions/` stand.
 
-A new screen follows `CLAUDE.md` "Look at the screen": its Vue component on sample data first, judged by the owner live, then real data. No standalone HTML mockups.
+A new screen follows `CLAUDE.md` "Look at the screen": its Vue component with its `.sample.ts` first, judged by the owner on `/dev/ui`, then real data. No standalone HTML mockups.
 
 ## 4. Verify
 
@@ -75,9 +75,9 @@ A new screen follows `CLAUDE.md` "Look at the screen": its Vue component on samp
 
 The slow checks, a walk in a browser, a real external system, the release, come after a green gate, on the code that will be merged: a refactoring after them means running them again.
 
-Then look at every screen the feature touched, as `CLAUDE.md` "Look at the screen" says, at desktop size and `--size 390x844`, in each state the feature adds (empty, filled, error, another role). Read each image and the console errors the script prints.
+Then look at every screen the feature touched, as `CLAUDE.md` "Look at the screen" says, at desktop size and `--size 390x844`, in each state the feature adds (empty, filled, error, another role); the states of the sample are on `/dev/ui` with no data to prepare. Read each image and the console errors the script prints.
 
-A screen with a reference (`docs/notes/screens/` for the source product, `docs/notes/design/` for the owner's mockups) is put side by side with it. The reference is a guide to what the screen shows and does (its content, states and actions), not a pixel target: account for every difference in content and behavior, as intended (a fix, a decision in `docs/product/`) or as a defect to fix now; a difference is a defect only where the result is worse. Spacing, type and color come from the component layer. A feature that touches a screen for a client `docs/product/ui.md` names on another device is checked on that device: ask the owner to open it, and wait for the result.
+A screen with a reference (`docs/notes/screens/` for the source product, `docs/notes/design/` for the owner's mockups) is put side by side with it. The reference is a guide to what the screen shows and does (its content, states and actions), not a pixel target: account for every difference in content and behavior, as intended (a fix, a decision in `docs/product/`) or as a defect to fix now; a difference is a defect only where the result is worse. Spacing, type and color come from the design kit (`docs/ui.md`). A feature that touches a screen for a client `docs/product/ui.md` names on another device is checked on that device: ask the owner to open it, and wait for the result.
 
 Rebuild the deployment artefact from `docs/product/architecture.md`, "Runtime and deployment" (the Docker image, or the release booted under its native runtime) when the feature touched assets, configuration, runtime environment, or dependencies. A local image build that fails fetching from the network is `not verified: network`; the image workflow on the next push is its check. Every check gets a verdict: passed, failed, or not verified with the reason.
 

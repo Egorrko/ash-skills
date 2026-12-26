@@ -1,6 +1,6 @@
 // A component test: VueDemo mounted in jsdom with the props the LiveView sends and a
 // stand-in for the LiveView hook. A copy of this file is the pattern for a new screen.
-import { mount } from "@vue/test-utils"
+import { flushPromises, mount } from "@vue/test-utils"
 import { describe, expect, it, vi } from "vitest"
 import VueDemo from "./VueDemo.vue"
 
@@ -9,14 +9,12 @@ const todos = [
   { id: "2", text: "Build an interactive component", completed: false },
 ]
 
-// The todo rows: the list items with a checkbox (the features note is a list too)
-const rows = (wrapper: ReturnType<typeof mount>) =>
-  wrapper.findAll("li").filter(li => li.find('input[type="checkbox"]').exists())
+const rows = (wrapper: ReturnType<typeof mount>) => wrapper.findAll('[role="listitem"]')
 
 function mountDemo() {
   const live = {
     // never answered: what the page shows meanwhile is its own
-    pushEvent: vi.fn(() => new Promise(() => {})),
+    pushEvent: vi.fn((): Promise<unknown> => new Promise(() => {})),
     handleEvent: vi.fn(() => () => {}),
     removeHandleEvent: vi.fn(),
   }
@@ -44,18 +42,28 @@ describe("VueDemo", () => {
 
   it("completes a todo at once and calls the act with its id", async () => {
     const { wrapper, live } = mountDemo()
-    await wrapper.find('input[type="checkbox"]').trigger("change")
+    await wrapper.find('[role="checkbox"]').trigger("click")
     expect(live.pushEvent).toHaveBeenCalledWith(
       "ash",
       expect.objectContaining({ act: "complete_todo", input: { id: "1", completed: false } }),
     )
     // before the answer: `instant`
-    expect(wrapper.find<HTMLInputElement>('input[type="checkbox"]').element.checked).toBe(false)
+    expect(wrapper.find('[role="checkbox"]').attributes("aria-checked")).toBe("false")
   })
 
   it("does not send a todo that the action would refuse", async () => {
     const { wrapper } = mountDemo()
-    await wrapper.find('input[type="text"]').setValue("x".repeat(51))
+    await wrapper.find("#todo-text").setValue("x".repeat(51))
     expect(wrapper.find('button[type="submit"]').attributes("disabled")).toBeDefined()
+  })
+
+  it("shows at the field what the server refused in it", async () => {
+    const { wrapper, live } = mountDemo()
+    live.pushEvent.mockResolvedValue({ ok: false, code: "invalid", error: "has already been taken", field: "text" })
+    await wrapper.find("#todo-text").setValue("Milk")
+    await wrapper.find("form").trigger("submit")
+    await flushPromises()
+    expect(wrapper.find("form [role=alert]").text()).toBe("has already been taken")
+    expect(wrapper.find("#todo-text").attributes("aria-invalid")).toBe("true")
   })
 })

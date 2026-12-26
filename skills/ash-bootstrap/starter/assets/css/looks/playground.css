@@ -1,0 +1,112 @@
+/* playground: something to enjoy. Lilac, plum and sunny yellow, round letters and corners, roomy. */
+
+@font-face {
+  font-family: "Nunito";
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url("../../fonts/nunito-cyrillic-ext.woff2") format("woff2");
+  unicode-range: U+0, U+D, U+20, U+A0, U+462-463, U+46A-46B, U+472-475, U+48A-48F, U+492-4A5, U+4A8-4AF, U+4B2-4FF, U+510-513, U+51A-51D, U+524-529, U+52E-52F, U+20B4;
+}
+@font-face {
+  font-family: "Nunito";
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url("../../fonts/nunito-cyrillic.woff2") format("woff2");
+  unicode-range: U+0, U+D, U+20, U+A0, U+301, U+400-45F, U+490-491, U+4B0-4B1, U+2116;
+}
+@font-face {
+  font-family: "Nunito";
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url("../../fonts/nunito-latin-ext.woff2") format("woff2");
+  unicode-range: U+0, U+D, U+20, U+A0, U+100-130, U+132, U+134-151, U+154-17E, U+181, U+18A, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1B3-1B4, U+1C4-1CE, U+1D4, U+1E5-1E7, U+1E9-1EB, U+1EF, U+1FA-21B, U+21F, U+226-228, U+22A-22D, U+230-233, U+237, U+253, U+257, U+259, U+292, U+2B9-2BA, U+2BC, U+2BE-2BF, U+2C7-2CC, U+2DD, U+300-301, U+303-304, U+308-309, U+323, U+1E08-1E09, U+1E0C-1E0F, U+1E14-1E17, U+1E1C-1E1D, U+1E20-1E21, U+1E24-1E25, U+1E2A-1E2B, U+1E2E-1E2F, U+1E36-1E37, U+1E3A-1E3B, U+1E42-1E49, U+1E4C-1E53, U+1E5A-1E5B, U+1E5E-1E69, U+1E6C-1E6F, U+1E78-1E7B, U+1E80-1E85, U+1E8E-1E8F, U+1E92-1E93, U+1E97, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A3-20A4, U+20A6-20A7, U+20A9, U+20AB, U+20AD-20AE, U+20B1-20B2, U+20B4-20B5, U+20B8-20BA, U+20BC-20BD, U+2113;
+}
+@font-face {
+  font-family: "Nunito";
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url("../../fonts/nunito-latin.woff2") format("woff2");
+  unicode-range: U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308-309, U+323, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
+
+[data-look=playground] {
+  --font-sans: "Nunito", ui-rounded, system-ui, sans-serif;
+  --font-weight-medium: 700;
+  --font-weight-semibold: 800;
+  --font-weight-bold: 900;
+  --radius: 1.125rem;
+  --spacing: 0.28125rem;
+  --control: 2.75rem;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.4375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.125rem;
+  --text-4xl: 2.75rem;
+  --shade-low: 0 0.125rem 0 0 oklch(0.46 0.2 308 / 0.16);
+  --shade-high: 0 0.75rem 2rem -0.5rem oklch(0.3 0.15 305 / 0.4);
+
+  color-scheme: light;
+  --background: oklch(0.955 0.024 310);
+  --foreground: oklch(0.27 0.07 305);
+  --card: oklch(0.995 0.004 310);
+  --card-foreground: oklch(0.27 0.07 305);
+  --popover: oklch(0.995 0.004 310);
+  --popover-foreground: oklch(0.27 0.07 305);
+  --primary: oklch(0.46 0.2 308);
+  --primary-foreground: oklch(0.985 0.01 310);
+  --secondary: oklch(0.89 0.14 95);
+  --secondary-foreground: oklch(0.3 0.07 70);
+  --muted: oklch(0.93 0.03 310);
+  --muted-foreground: oklch(0.47 0.07 305);
+  --accent: oklch(0.9 0.055 310);
+  --accent-foreground: oklch(0.32 0.12 305);
+  --destructive: oklch(0.52 0.205 22);
+  --destructive-foreground: oklch(0.99 0.005 22);
+  --success: oklch(0.47 0.115 160);
+  --success-foreground: oklch(0.985 0.01 160);
+  --warning: oklch(0.5 0.12 60);
+  --warning-foreground: oklch(0.985 0.01 80);
+  --border: oklch(0.87 0.04 310);
+  --input: oklch(0.76 0.07 308);
+  --ring: oklch(0.6 0.19 308);
+  --chart-1: oklch(0.52 0.2 308);
+  --chart-2: oklch(0.8 0.16 85);
+  --chart-3: oklch(0.65 0.14 175);
+  --chart-4: oklch(0.65 0.2 15);
+  --chart-5: oklch(0.6 0.15 250);
+}
+
+[data-look=playground][data-theme=dark] {
+  color-scheme: dark;
+  --background: oklch(0.215 0.06 300);
+  --foreground: oklch(0.955 0.015 310);
+  --card: oklch(0.27 0.075 300);
+  --card-foreground: oklch(0.955 0.015 310);
+  --popover: oklch(0.305 0.08 300);
+  --popover-foreground: oklch(0.955 0.015 310);
+  --primary: oklch(0.8 0.13 315);
+  --primary-foreground: oklch(0.24 0.1 305);
+  --secondary: oklch(0.87 0.15 93);
+  --secondary-foreground: oklch(0.28 0.07 70);
+  --muted: oklch(0.32 0.075 300);
+  --muted-foreground: oklch(0.78 0.05 308);
+  --accent: oklch(0.38 0.1 303);
+  --accent-foreground: oklch(0.97 0.015 310);
+  --destructive: oklch(0.77 0.13 20);
+  --destructive-foreground: oklch(0.23 0.07 20);
+  --success: oklch(0.84 0.14 160);
+  --success-foreground: oklch(0.23 0.05 165);
+  --warning: oklch(0.86 0.13 80);
+  --warning-foreground: oklch(0.26 0.06 70);
+  --border: oklch(0.38 0.08 302);
+  --input: oklch(0.5 0.1 304);
+  --ring: oklch(0.72 0.15 312);
+  --chart-1: oklch(0.78 0.13 315);
+  --chart-2: oklch(0.87 0.15 93);
+  --chart-3: oklch(0.8 0.12 175);
+  --chart-4: oklch(0.76 0.15 15);
+  --chart-5: oklch(0.75 0.12 250);
+}

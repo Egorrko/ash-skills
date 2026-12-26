@@ -15,8 +15,10 @@ export default createLiveVue({
     // eager: true disables lazy loading - all these components will be part of the app.js bundle
     // more: https://vite.dev/guide/features.html#glob-import
     const components = {
-      ...import.meta.glob("./**/*.vue", { eager: true }),
+      ...import.meta.glob(["./**/*.vue", "!./dev/**"], { eager: true }),
       ...import.meta.glob("../../lib/**/*.vue", { eager: true }),
+      // the page /dev/ui, with the samples of the screens: not in the production build
+      ...(import.meta.env.DEV ? import.meta.glob("./dev/UiStore.vue") : {}),
     } as ComponentMap
 
     // finds component by name or path suffix and gives a nice error message.

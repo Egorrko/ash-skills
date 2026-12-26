@@ -15,13 +15,13 @@ const walk = (dir: string, test: (f: string) => boolean): string[] =>
   })
 
 const names = new Set<string>()
-for (const f of walk(join(root, "lib"), f => /\.(ex|heex)$/.test(f))) {
+for (const f of ["lib", "dev"].flatMap(dir => walk(join(root, dir), f => /\.(ex|heex)$/.test(f)))) {
   for (const m of readFileSync(f, "utf8").matchAll(/v-component="([^"]+)"/g)) names.add(m[1]!)
 }
 
 // Resolved the way LiveVue's findComponent does: a path suffix, without .vue or /index.vue.
 const key = (f: string) => f.replace(/\.vue$/, "").replace(/\/index$/, "")
-const pages = walk(join(root, "assets/vue"), f => f.endsWith(".vue"))
+export const pages = walk(join(root, "assets/vue"), f => f.endsWith(".vue"))
   .map(f => relative(root, f))
   .filter(f => [...names].some(n => key(f) === n || key(f).endsWith("/" + n)))
 
@@ -34,6 +34,8 @@ const config: KnipConfig = {
     // shadcn-vue primitives are copied whole: an unused variant is not dead product code
     "assets/components/ui/**/*.{ts,vue}",
     "assets/**/*.test.ts",
+    // found by a glob of /dev/ui
+    "assets/**/*.sample.ts",
     "bin/**/*.mjs",
   ],
   project: ["assets/**/*.{js,mjs,ts,vue,css}", "bin/**/*.mjs"],

@@ -28,5 +28,30 @@
     "required": [
       "todos"
     ]
+  },
+  "dev/UiParts": {
+    "type": "object",
+    "properties": {},
+    "required": []
+  },
+  "dev/UiScreen": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "state": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "name",
+      "state"
+    ]
+  },
+  "dev/UiStore": {
+    "type": "object",
+    "properties": {},
+    "required": []
   }
 }

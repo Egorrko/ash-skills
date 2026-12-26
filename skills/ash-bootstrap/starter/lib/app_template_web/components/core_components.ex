@@ -48,7 +48,7 @@ defmodule AppTemplateWeb.CoreComponents do
       <div class={[
         "flex w-80 items-center gap-4 rounded-lg border px-4 py-3 text-sm shadow-lg sm:w-96",
         @kind == :info && "border-primary bg-primary text-primary-foreground",
-        @kind == :error && "border-destructive bg-destructive text-white"
+        @kind == :error && "border-destructive bg-destructive text-destructive-foreground"
       ]}>
         <.icon :if={@kind == :info} name="hero-information-circle" class="size-5 shrink-0" />
         <.icon :if={@kind == :error} name="hero-exclamation-circle" class="size-5 shrink-0" />
@@ -57,7 +57,11 @@ defmodule AppTemplateWeb.CoreComponents do
           <p>{msg}</p>
         </div>
         <div class="flex-1" />
-        <button type="button" class="group self-start cursor-pointer" aria-label={gettext("close")}>
+        <button
+          type="button"
+          class="group touch-target relative self-start cursor-pointer"
+          aria-label={gettext("close")}
+        >
           <.icon name="hero-x-mark" class="size-5 opacity-40 group-hover:opacity-70" />
         </button>
       </div>

@@ -1,0 +1,95 @@
+/* The names of the design kit. A look (looks/<name>.css) gives them values, a screen uses them as
+   Tailwind and shadcn classes: bg-card, text-muted-foreground, text-sm, rounded-md, p-4, shadow-sm.
+   How it fits together: docs/ui.md. */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  /* Each state is a text on the page (text-destructive) and a fill (bg-destructive) that carries its
+     own -foreground. */
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  /* the names the sidebar part of shadcn-vue asks for */
+  --color-sidebar: var(--card);
+  --color-sidebar-foreground: var(--card-foreground);
+  --color-sidebar-primary: var(--primary);
+  --color-sidebar-primary-foreground: var(--primary-foreground);
+  --color-sidebar-accent: var(--accent);
+  --color-sidebar-accent-foreground: var(--accent-foreground);
+  --color-sidebar-border: var(--border);
+  --color-sidebar-ring: var(--ring);
+
+  --radius-xs: calc(var(--radius) * 0.4);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+
+  --shadow-xs: var(--shade-low);
+  --shadow-sm: var(--shade-low);
+  --shadow-md: var(--shade-high);
+  --shadow-lg: var(--shade-high);
+
+  /* The height of a control: h-control, size-control. The parts of components/ui use it, so a screen
+     writes no height. Under a finger none is lower than --touch. */
+  --spacing-control-xs: max(var(--control) * 0.75, var(--touch));
+  --spacing-control-sm: max(var(--control) * 0.875, var(--touch));
+  --spacing-control: max(var(--control), var(--touch));
+  --spacing-control-lg: max(var(--control) * 1.125, var(--touch));
+  /* the least height of a row to press in a menu: nothing under a mouse */
+  --spacing-touch: var(--touch);
+}
+
+:root {
+  --touch: 0px;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --touch: 2.75rem;
+  }
+}
+
+/* /dev/ui shows the parts as under a finger on a screen with a mouse */
+[data-pointer=coarse] {
+  --touch: 2.75rem;
+}
+
+/* A control drawn smaller than a finger (a checkbox, a cross) is pressed on this area around it. */
+@utility touch-target {
+  /* stylelint-disable-next-line nesting-selector-no-missing-scoping-root -- the class of the utility is the root */
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--touch));
+    height: max(100%, var(--touch));
+    transform: translate(-50%, -50%);
+  }
+}

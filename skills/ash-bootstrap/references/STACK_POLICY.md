@@ -51,6 +51,11 @@ animation, `echarts` with `vue-echarts` for charts.
   updates; fixes are ported by hand.
 - `components/ui` holds the generated primitives; a `vue` directory holds pages
   and product components.
+- One design kit, described in `docs/ui.md` of the target. The names stay those of
+  Tailwind and shadcn, which a model knows; the values are tokens, a file per
+  look. What a screen kept mending by hand (the height under a finger, the colour
+  of an error) is inside the part, and the lint refuses it on the screen. A brand
+  is a change of a look's values, not of the markup.
 - shadcn-vue is a base, not a ceiling. Reach for Reka UI directly when a behavior
   has no generated primitive, and write product components freely.
 - One component library. Phoenix-side component packages target LiveView
@@ -59,8 +64,7 @@ animation, `echarts` with `vue-echarts` for charts.
   component root. This works with LiveView, and it is the first place to look
   when the DOM and LiveView disagree.
 - No daisyUI and no Phoenix theme: `core_components.ex` keeps flash, icon and
-  error translation on the shadcn tokens (`bg-card`, `text-destructive`), and
-  the light and dark themes are the shadcn tokens. Two
+  error translation on the same tokens (`bg-card`, `text-destructive`). Two
   styling systems in one product drift apart on the first screen.
 - Tailwind scans only the paths `app.css` names with `@source`
   (`source(none)`): `../vue`, `../components`, `../lib` and the web layer. A
@@ -104,7 +108,7 @@ agent has no event handler to forget the check in.
 ## Forms
 
 A form of an act: a `ref` per field, `act.x.problems(input)` before sending,
-`field` of the refusal after. A form with nested objects or field arrays takes
+`field` of the refusal after, shown in the `FieldError` of its `Field` (`docs/ui.md`). A form with nested objects or field arrays takes
 `AshPhoenix.Form` on the server with `useLiveForm` from LiveVue on the client.
 
 Fields are written out explicitly. shadcn-vue's AutoForm exists only in the
@@ -202,6 +206,13 @@ script can detect becomes a check.
   cycles and the `components/ui` → product direction. The rule that pays first
   is `no-floating-promises`: an unawaited `pushEvent` drops its rejection
   silently.
+- **Design lint**, in the same ESLint run: `@shadcn/lint` (an exact version, it is
+  young) for classes that restyle a part, colours outside the tokens and values in
+  brackets; `vue/no-restricted-syntax` for bare `button`, `input`, `textarea`,
+  `select`, `dialog` and for spacing outside the short row of steps. Every message
+  names what to write instead. Vitest holds the rest: 4.5 to 1 for each text on its
+  ground in every look and theme, a `.sample.ts` for every screen, every part on
+  `/dev/ui`, no height or white text of the CLI's left in a part.
 - **Architecture checks.** `credo --strict` with the project checks in
   `templates/credo/checks/`: `Repo` called only from the files `.credo.exs`
   lists with a reason; `authorize?: false` likewise, since a call without the

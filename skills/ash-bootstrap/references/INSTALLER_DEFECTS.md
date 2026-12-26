@@ -87,8 +87,8 @@ detect a supported framework*. It looks for a Vite/Nuxt/Astro/Laravel project at
 working directory; LiveVue puts `package.json` at the project root and
 `vite.config.mjs` under `assets/`.
 
-**Workaround.** The manual installation from `templates/shadcn/`, as step B2 of the
-skill describes. After it, `npx shadcn-vue@latest add <component> --yes` writes into
+**Workaround.** The manual installation of the component layer in
+`MANUAL_BOOTSTRAP.md`. After it, `npx shadcn-vue@latest add <component> --yes` writes into
 `assets/components/ui/`.
 
 ## mix usage_rules.sync crashes on its own prompt without a TTY
@@ -154,7 +154,7 @@ types.
 
 ## shadcn-vue add rewrites the cn import to an npm package
 
-Observed 2026-11-23 against shadcn-vue 2.9.0, typescript 6.0.3.
+Observed 2026-11-23 against shadcn-vue 2.9.0, typescript 6.0.3; again on 2026-12-26.
 
 **Symptom.** `npx shadcn-vue@latest add button --yes` writes
 `import { cn } from "cn"` instead of `@/lib/utils` into the generated components

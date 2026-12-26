@@ -60,7 +60,7 @@ Fill `CLAUDE.md` (`new-app` put `<skill-dir>/templates/claude/CLAUDE.md` there),
 
 Copy `<skill-dir>/templates/NEXT_SLICE_SKILL.md` to `.claude/skills/next-slice/SKILL.md`. Replace `<SOURCE_PATH>` with the source checkout's absolute path; for a new product, delete the paragraphs and list items about the source: `<SOURCE_PATH>`, source defects, `docs/notes/screens/`. Without authentication in `product/access.md`, delete the `--as` and dev-login mentions from `CLAUDE.md`.
 
-The starter carries the shadcn-vue primitives button, badge, card, input and switch. Add only those the first feature in `product/features/` (the one with a `plan`) needs beyond them: `npx shadcn-vue@latest add <name> --yes`, then `grep -r 'from "cn"' assets/components` and `npm ls cn` find nothing (`INSTALLER_DEFECTS.md`), and a primitive knip calls unused is removed until a slice uses it.
+The starter carries the design kit: the parts an application needs, two looks, `/dev/ui` (`docs/ui.md` in the target). Choose the look that is nearer to the product, by `product/ui.md` and the owner's words about it, in `config :<app>, look:` (`config/config.exs`); a brand of the product's own goes into the values of that look's file. Add only the parts the first feature in `product/features/` (the one with a `plan`) needs beyond the kit, as `docs/ui.md`, "A new part" says.
 
 ## B3. Product-specific harness
 

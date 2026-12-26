@@ -49,6 +49,7 @@ defmodule AppTemplateWeb.Router do
         csp_nonce_assign_key: :csp_nonce
 
       live "/vue_demo", AppTemplateWeb.VueDemoLive
+      get "/ui", AppTemplateWeb.UiController, :show
     end
 
     scope "/" do

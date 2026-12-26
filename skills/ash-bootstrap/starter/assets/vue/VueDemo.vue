@@ -1,8 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import { Info, Plus, Trash2 } from "@lucide/vue"
+import { ListTodo, Plus, Trash2 } from "@lucide/vue"
 import { Button } from "@/components/ui/button"
-import { useScreen } from "@/lib/screens/screen"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
+import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item"
+import { type Refusal, useScreen } from "@/lib/screens/screen"
 import { vueDemoLive } from "@/lib/screens/vue-demo-live"
 
 type FilterType = "all" | "active" | "completed"
@@ -20,6 +25,14 @@ const { data, act, error, pending } = useScreen(vueDemoLive, props, {
 })
 // the rules of the action, checked here before the server checks them again
 const problem = computed(() => act.add_todo.problems({ text: text.value }).text)
+
+// a refusal that names an input is shown at that input, so it does not go to `error` (quiet)
+const refused = ref<Refusal | null>(null)
+async function add() {
+  const reply = await act.add_todo({ text: text.value }, { quiet: true })
+  refused.value = reply.ok ? null : reply
+}
+const textError = computed(() => (text.value && problem.value ? "At most 50 characters." : refused.value?.error))
 
 // what only this page knows stays on the page
 const filter = ref<FilterType>("all")
@@ -39,74 +52,65 @@ const filteredTodos = computed(() => filterByType(filter.value))
 
 <template>
   <div class="mx-auto max-w-2xl space-y-8">
-    <div class="space-y-2 text-center">
-      <h1 class="text-4xl font-bold tracking-tight">Welcome to LiveVue</h1>
-      <p class="text-lg text-muted-foreground">Vue components integrated with Phoenix LiveView</p>
+    <div class="space-y-2">
+      <h1 class="text-3xl font-bold">Todos</h1>
+      <p class="text-muted-foreground">The pattern of a screen: Vue on the data and the acts of a LiveView.</p>
     </div>
 
-    <form class="space-y-2" @submit.prevent="act.add_todo({ text })">
-      <div class="flex gap-2">
-        <input
-          v-model="text"
-          type="text"
-          placeholder="What needs to be done?"
-          aria-label="New todo"
-          class="h-9 w-full min-w-0 flex-1 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-        />
-        <Button type="submit" :disabled="!!problem || pending.add_todo"><Plus />Add Todo</Button>
-      </div>
-      <p v-if="error" role="alert" class="text-xs text-destructive">{{ error }}</p>
-      <p v-else-if="text && problem" class="text-xs text-destructive">At most 50 characters.</p>
+    <form @submit.prevent="add">
+      <Field :data-invalid="!!textError">
+        <FieldLabel for="todo-text">New todo</FieldLabel>
+        <div class="flex gap-2">
+          <Input id="todo-text" v-model="text" placeholder="What needs to be done?" :aria-invalid="!!textError" aria-describedby="todo-text-error" />
+          <Button type="submit" :disabled="!!problem || pending.add_todo"><Plus />Add</Button>
+        </div>
+        <FieldError v-if="textError" id="todo-text-error">{{ textError }}</FieldError>
+      </Field>
     </form>
 
-    <div class="flex justify-center gap-1" role="group" aria-label="Filter">
-      <Button
-        v-for="filterType in ['all', 'active', 'completed'] as FilterType[]"
-        :key="filterType"
-        size="sm"
-        :variant="filter === filterType ? 'default' : 'outline'"
-        @click="filter = filterType"
-      >
-        {{ filterType.charAt(0).toUpperCase() + filterType.slice(1) }}
-        ({{ filterByType(filterType).length }})
-      </Button>
-    </div>
+    <!-- what is refused outside the form: a todo completed or deleted -->
+    <p v-if="error" role="alert" class="text-sm text-destructive">{{ error }}</p>
 
-    <ul v-if="filteredTodos.length > 0" class="space-y-2">
-      <li
-        v-for="todo in filteredTodos"
-        :key="todo.id"
-        class="flex items-center gap-3 rounded-lg border bg-card px-4 py-3 text-card-foreground"
-      >
-        <input
-          type="checkbox"
-          :checked="todo.completed"
-          :aria-label="todo.text"
-          class="size-4 accent-primary"
-          @change="act.complete_todo({ id: todo.id, completed: !todo.completed })"
-        />
-        <span :class="['flex-1 text-left', todo.completed ? 'text-muted-foreground line-through' : '']">
-          {{ todo.text }}
-        </span>
-        <Button variant="ghost" size="sm" @click="act.delete_todo({ id: todo.id })">
-          <Trash2 />Delete
+    <section class="space-y-4">
+      <div class="flex flex-wrap gap-1" role="group" aria-label="Filter">
+        <Button
+          v-for="filterType in ['all', 'active', 'completed'] as FilterType[]"
+          :key="filterType"
+          size="sm"
+          :variant="filter === filterType ? 'secondary' : 'ghost'"
+          :aria-pressed="filter === filterType"
+          @click="filter = filterType"
+        >
+          {{ filterType.charAt(0).toUpperCase() + filterType.slice(1) }}
+          ({{ filterByType(filterType).length }})
         </Button>
-      </li>
-    </ul>
+      </div>
 
-    <p v-else class="flex items-center gap-2 rounded-lg border px-4 py-3 text-sm text-muted-foreground">
-      <Info class="size-4 shrink-0" />
-      {{ filter === "all" ? "No todos yet!" : `No ${filter} todos!` }}
-    </p>
+      <ItemGroup v-if="filteredTodos.length > 0" class="gap-2">
+        <Item v-for="todo in filteredTodos" :key="todo.id" role="listitem" variant="outline" size="sm">
+          <ItemMedia>
+            <Checkbox
+              :model-value="todo.completed"
+              :aria-label="todo.text"
+              @update:model-value="act.complete_todo({ id: todo.id, completed: !todo.completed })"
+            />
+          </ItemMedia>
+          <ItemContent>
+            <ItemTitle><span :class="todo.completed && 'text-muted-foreground line-through'">{{ todo.text }}</span></ItemTitle>
+          </ItemContent>
+          <ItemActions>
+            <Button variant="ghost" size="icon" :aria-label="`Delete ${todo.text}`" @click="act.delete_todo({ id: todo.id })"><Trash2 /></Button>
+          </ItemActions>
+        </Item>
+      </ItemGroup>
 
-    <div class="rounded-lg border bg-muted px-4 py-3 text-sm">
-      <h2 class="font-semibold">What the demo shows</h2>
-      <ul class="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
-        <li><strong class="text-foreground">data:</strong> the todos are read again when anybody changes one</li>
-        <li><strong class="text-foreground">act:</strong> add, complete, delete are Ash actions, no handle_event</li>
-        <li><strong class="text-foreground">instant:</strong> a change is shown before the server answers</li>
-        <li><strong class="text-foreground">problems:</strong> the form is checked by the rules of the action</li>
-      </ul>
-    </div>
+      <Empty v-else>
+        <EmptyHeader>
+          <EmptyMedia variant="icon"><ListTodo /></EmptyMedia>
+          <EmptyTitle>{{ filter === "all" ? "No todos yet" : `No ${filter} todos` }}</EmptyTitle>
+          <EmptyDescription>What you add above is kept in memory until the server stops.</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    </section>
   </div>
 </template>

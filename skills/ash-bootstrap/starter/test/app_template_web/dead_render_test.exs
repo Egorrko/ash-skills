@@ -18,7 +18,7 @@ defmodule AppTemplateWeb.DeadRenderTest do
   end
 
   test "screens answer the dead render with their Vue mount points", %{conn: conn} do
-    for {path, component} <- [{"/dev/vue_demo", "VueDemo"}] do
+    for {path, component} <- [{"/dev/vue_demo", "VueDemo"}, {"/dev/ui", "UiStore"}] do
       html = rendered(conn, path)
       assert html =~ ~s(data-name="#{component}"), "#{path}: no mount point of #{component}"
       assert html =~ ~s(data-ssr="false"), "#{path}: a server render"

@@ -25,6 +25,7 @@ runs beside the first. With up installed: `up dev` (`.up.toml`).
 - `bin/verify`: the gate, the prod build, the release booted against a scratch database until
   `/health` answers 200; `bin/verify --docker` adds the image build.
 - `node bin/shot.mjs <path> out.png`: a screenshot of a page.
+- `/dev/ui`: the parts of the design kit and every screen on its sample (`docs/ui.md`).
 
 A `git worktree` becomes a working copy with `bin/copy`: dependencies, build, free ports in `.env`
 and its own databases (`bin/rift-db`). A rift copy gets the same through `.rift.toml`.
