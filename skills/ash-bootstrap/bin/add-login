@@ -129,6 +129,10 @@ config :phoenix, :filter_parameters, ["password", "Password", "token", "secret"]
     {:ok, conn: %{Phoenix.ConnTest.build_conn() | remote_ip: address}}
 ` }, "remote_ip:"],
 ]
+const stack = "deploy/swarm/stack.yml"
+if (existsSync(at(stack))) edits.push([stack, / *POOL_SIZE: [^\n]*\n/, { after: `      # Traefik stands in front
+      PROXY_HOPS: "\${PROXY_HOPS:-1}"
+` }, "PROXY_HOPS"])
 if (options["--lang"]) edits.push([layout, /<html lang="[^"]*"/, { instead: `<html lang="${lang}"` }, `<html lang="${lang}"`])
 
 const changed = new Map()

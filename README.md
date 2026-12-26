@@ -1,271 +1,231 @@
 # ash-skills
 
-**A stack where agents write less code, and their mistakes turn the gate red.**
+**Your coding agent builds web apps where every screen is live, and there is no API to write.**
 
-This is how I build products with coding agents: skills that take an idea, or an existing
-app, to a Phoenix + Ash + LiveVue project, then grow it one slice at a time. I read the
-analysis, the tests and the screens; the agent writes the code, and a single gate,
-`mix precommit`, tells both of us when it got something wrong. Works with Claude Code,
-Codex and any agent that reads `SKILL.md` skills.
+You say what you want. The agent makes a real product: many people at once, rights, background
+jobs, tests. Works with Claude Code, Codex and any agent that reads `SKILL.md` skills.
 
-![ash-skills: from an idea to a release, one app instead of a zoo, agent mistakes turn the gate red](docs/readme-hero.png)
+![Two browsers side by side. Mia, a waiter, adds an order; it appears on the screen of Leo, the cook. Leo marks it ready; Mia sees it.](docs/live.gif)
 
-## Why Elixir for agents
+Two people, two browsers, recorded from the running app. The order is on the other screen in about 60 ms on one machine. Nobody
+pressed refresh, and nobody wrote code to send it across. We stopped the server for half a minute and pressed Add:
+when it came back, the order arrived by itself, on both screens.
 
-- **One runtime.** Background jobs (Oban), cron, realtime (PubSub, LiveView) and the web
-  app live in one process tree. No Redis, no separate API, no queue workers, no websocket
-  server: fewer places for an agent to wire things together wrongly.
-- **Ash is declarative.** A resource is the specification: attributes, actions,
-  authorization and notifications are data, not code spread across layers.
-- **Mistakes surface early.** Compile-time contracts between the server and the Vue
-  screens, domain boundaries and project Credo checks turn a class of mistakes red before
-  a test runs.
-- **Less code per feature.** This is the whole server side of a feature: the table and its
-  migration, the actions, who may do what, and a realtime event for the owner's screens.
+## The idea: the app lives on the server
+
+In a usual web app every browser holds its own copy of the data. Most of the work is keeping the
+copies equal: endpoints, fetching, a cache, loading states, invalidation, a websocket on top.
+
+Think of a multiplayer game instead. The world is on the server, and each player's window shows a part of
+it. Here an app works the same way: **each open screen is a small process on the server that knows what
+this person sees.** When something changes, the server sends each browser the difference, and the
+browser draws it.
+
+![The usual app: the browser holds a copy of the orders, their type, loading states and refetching, the server has routes, checks and socket events. Here: the server holds the order and the screen of each person, a browser only draws.](docs/idea.png)
+
+| What you usually write | Here |
+|---|---|
+| REST or GraphQL endpoints, and a client for them | no endpoint: the screen names the actions a person may call |
+| React Query, Redux, cache invalidation | nothing to invalidate: the server knows what changed |
+| a websocket server, channels, subscriptions | `on: [Order]` |
+| the type of an order on both sides | declared once, the TypeScript is generated |
+| "may this person do it?" in every route | a rule of the order itself, for every way in |
+| Redis, a queue, a cron service | the same process, and PostgreSQL |
+
+If you know something close: it is like the live queries of Firebase or Convex, but on your own server
+and PostgreSQL. It is like Phoenix LiveView or Livewire, but the screens are Vue and TypeScript.
+
+## "Agents write the code now. Why care about the stack?"
+
+Because what the stack does not do, the agent has to write. And read again before every change, and keep
+in agreement, for as long as the app lives.
+
+Take one wish: the cook sees a new order at once. In a usual app that is an endpoint, a check of rights, a
+type, a cache, a socket event and a subscription. "Just add a websocket" is one of the six: a
+socket is a pipe. Who gets the message, may they see it, what does the screen do with it, and what was missed
+while the phone slept is still code. An agent writes all of it in a minute. Next week you add
+a field to the order. Those places have to change together, and the one it missed looks fine until two people
+are online.
+
+Here the live part is `on: [Order]`, and a new field is a line in each of the three files below. When they
+disagree, a check says so, with the line, before anybody opens the page.
+
+**You used to choose a stack by how pleasant it is to type. Now you choose it by how much is left to get
+wrong, and by who notices.**
+
+**A mistake is caught by a machine, not by you.** One command, `mix precommit`, compiles, tests, and checks
+types, rights, design and security. On a fresh project it takes about 30 seconds on an 8-core desktop. The errors are written for the
+one who has to fix them:
+
+```
+error: act :several hides :usre_id, the action takes no such input
+   --> lib/my_app_web/teams_live.ex:67:25
+   = MyApp.Doc.share takes :table_id, :user_id
+   = help: did you mean :user_id?
+```
+
+**Even a small model gets there.** We gave the starter to a free one, DeepSeek V4.1 Flash, with a few
+sentences about a workshop that lends its tools. In 35 minutes, with no help, it made a working app:
+sign-in, rights, live updates, every check green.
+
+**Then another agent tries to break it.** After every feature a fresh one, that did not write the code, goes at
+it: as a stranger, eight times at once, with a screen left open.
+
+## The code of that screen
+
+**What an order is,** and who may do what with it. The database migration is generated from it.
 
 ```elixir
-defmodule MyApp.Board.Task do
+defmodule Kitchen.Orders.Order do
   use Ash.Resource,
-    domain: MyApp.Board,
+    domain: Kitchen.Orders,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
-    notifiers: [Ash.Notifier.PubSub]
+    notifiers: [AshLiveVue.Notifier]
 
   postgres do
-    table "tasks"
-    repo MyApp.Repo
-  end
-
-  attributes do
-    uuid_primary_key :id
-    attribute :title, :string, allow_nil?: false, public?: true
-    attribute :done, :boolean, default: false, public?: true
-    timestamps()
-  end
-
-  relationships do
-    belongs_to :owner, MyApp.Accounts.User, allow_nil?: false
+    table "orders"
+    repo Kitchen.Repo
   end
 
   actions do
-    defaults [:read, :destroy]
+    defaults [:read, create: [:table, :dish]]
 
-    create :create do
-      accept [:title]
-      change relate_actor(:owner)
-    end
-
-    update :complete do
-      change set_attribute(:done, true)
+    update :mark_ready do
+      change set_attribute(:status, :ready)
     end
   end
 
   policies do
-    policy action_type(:create) do
+    policy action(:read) do
       authorize_if actor_present()
     end
 
-    policy action_type([:read, :update, :destroy]) do
-      authorize_if relates_to_actor_via(:owner)
+    policy action(:create) do
+      authorize_if actor_attribute_equals(:role, :waiter)
+    end
+
+    policy action(:mark_ready) do
+      authorize_if actor_attribute_equals(:role, :cook)
     end
   end
 
-  pub_sub do
-    module MyAppWeb.Endpoint
-    prefix "tasks"
-    publish_all :create, [:owner_id]
-    publish_all :update, [:owner_id]
+  attributes do
+    uuid_primary_key :id
+    attribute :table, :integer, allow_nil?: false, public?: true, constraints: [min: 1]
+    attribute :dish, :string, allow_nil?: false, public?: true, constraints: [max_length: 60]
+    attribute :status, :atom, default: :cooking, constraints: [one_of: [:cooking, :ready]]
+    create_timestamp :added_at
   end
 end
 ```
 
-`mix ash.codegen` writes the migration from it. In a typical stack the same feature is a
-model, a migration, a route, a controller, a service, an authorization check and a
-websocket event, in separate files that have to agree.
+**What the screen shows** and what a person may call from it. `on: [Order]` is all the realtime
+there is.
 
-What it costs, honestly:
+```elixir
+defmodule KitchenWeb.OrdersLive do
+  use KitchenWeb, :live_view
+  use AshLiveVue
 
-- **Models know Ash less well than Rails or Next.js.** They invent functions that don't
-  exist. The starter carries the Ash, Phoenix and LiveVue usage rules as skills, a hook
-  names the one to load when an edit touches a resource or a Vue file, and the compiler rejects what
-  is still made up.
-- **You still want to read Elixir** well enough to follow a stack trace when production
-  breaks. The gate replaces reading every diff, not understanding the system.
-- **The gate takes about two minutes.** That is the price of not reviewing every line.
+  alias Kitchen.Orders
+  alias Kitchen.Orders.Order
 
-## Quick start
+  data :orders, &orders/1, on: [Order]
+  act :add_order, Order, :create, once: true
+  act :mark_ready, Order, :mark_ready, once: true
 
-Paste this to your coding agent, on Linux:
+  @impl true
+  def mount(_params, _session, socket), do: {:ok, AshLiveVue.load(socket)}
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <Layouts.app flash={@flash}>
+      <.vue role={@current_user.role} orders={@orders} v-component="Orders" />
+    </Layouts.app>
+    """
+  end
+
+  defp orders(%{current_user: user}) do
+    with {:ok, orders} <- Orders.list_orders(actor: user, query: [sort: [added_at: :desc]]),
+         do: {:ok, Enum.map(orders, &Map.take(&1, [:id, :table, :dish, :status]))}
+  end
+end
+```
+
+**How it looks:** ordinary Vue. `act.mark_ready` is a typed function, generated from the order. This is the
+list, without the imports and the form. The button is hidden from a waiter for comfort; what stops one is the policy above.
+
+```vue
+<script setup lang="ts">
+type Order = { id: string; table: number; dish: string; status: "cooking" | "ready" }
+const props = defineProps<{ role: "waiter" | "cook"; orders: Order[] }>()
+const { data, act, error } = useScreen(ordersLive, props)
+</script>
+
+<template>
+  <Item v-for="order in data.orders" :key="order.id">
+    <ItemContent>Table {{ order.table }}: {{ order.dish }}</ItemContent>
+    <Badge v-if="order.status === 'ready'">Ready</Badge>
+    <Button v-else-if="role === 'cook'" @click="act.mark_ready({ id: order.id })">Ready</Button>
+    <Badge v-else>Cooking</Badge>
+  </Item>
+</template>
+```
+
+You do not have to know Elixir to start. You will want to read it, and it reads like the above.
+
+## Start
+
+On Linux, paste this to your agent:
 
 ```text
 Install ash-skills: follow https://github.com/Egorrko/ash-skills/blob/main/INSTALL.md
 ```
 
-Or run the installer yourself; it is safe to rerun, and rerunning updates the skills:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/Egorrko/ash-skills/main/install.sh | bash
-```
-
-It clones the skills to `~/.local/share/ash-skills` and links them into `~/.agents/skills`
-and `~/.claude/skills`, installs mise with Erlang, Elixir and Node (precompiled, seconds),
-starts PostgreSQL in Docker when none answers on 5432, and compiles the dependencies once
-(about four minutes; after that a new project takes about ten seconds). It needs git and
-a C compiler. macOS is not supported yet.
-
-Then start a new agent session in an empty workspace and ask for `new-ash-project`
-(Claude Code: `/new-ash-project myapp`):
-
-```bash
-mkdir -p ~/work/myapp && cd ~/work/myapp
-```
-
-## The gate
-
-`mix precommit` runs 20 checks side by side and names every failure in one run; the project
-is green from its first commit, and every slice has to keep it green. While a slice is being
-written, `bin/gate` looks at the diff and runs only what it can break, and says why.
-
-- **Screens**: [`ash_live_vue`](https://github.com/Egorrko/ash_live_vue): a screen declares
-  what it shows and which Ash actions a person may call, with no `handle_event`; a wrong
-  declaration fails `mix compile` with its line and the fix.
-- **Contract**: [`live_vue_contract`](https://github.com/Egorrko/live_vue_contract)
-  checks `<.vue>` tags against `defineProps<T>()` and `pushEvent`/`handle_event`
-  against `useLiveEvents<T>()`, at compile time and in tests, with a coverage report.
-- **Architecture**: `boundary` between Ash domains, each with an explicit export list;
-  Credo project checks: `Repo` and `authorize?: false` only in listed files, each with
-  its reason, 600 lines per file, comments that explain in their own words instead of
-  pointing at "slice 14".
-- **Typed client**: strict TypeScript, `vue-tsc` and vitest.
-- **Client lint**: oxlint (plain and type-aware), ESLint for Vue templates and
-  accessibility, Stylelint, knip, dependency-cruiser.
-- **Design kit**: shadcn-vue parts with a finger's height inside, a look of the product's own
-  made from an idea (`bin/font` brings the letters), a lint that
-  names the replacement for a class or an element outside the kit, a contrast test, and
-  `/dev/ui` with every part and every screen on its sample.
-- **Security**: sobelow, `mix hex.audit`, `mix deps.audit`, a CSP with nonces.
-- **Several slices at once**: `bin/copy` makes a `git worktree` a working copy in seconds, with
-  its own dependencies, ports and databases.
-- **Eyes**: Playwright and `bin/shot.mjs` screenshot any page as any user through a
-  dev-only login route; a replatform compares each screen with the source's.
-- **Instructions**: `CLAUDE.md` (and `AGENTS.md`) with the product glossary, written
-  from the analysis.
-
-## How it flows
-
-```
-replatform-to-ash  (from a source repo root)  ─┐
-                                                ├─→ product/ ─→ ash-bootstrap ─→ project ─→ next-slice, per slice
-new-ash-project    (from an empty workspace)  ─┘
-```
-
-- `replatform-to-ash` reads an existing app, backend or frontend-only (Supabase, Firebase,
-  a third-party API). It first checks the move is feasible (volume, an equivalence oracle,
-  libraries with no Elixir counterpart, upstream, maintainers) and proposes a pilot slice
-  when it is doubtful. Then it screenshots every screen and writes the analysis: domain
-  model, rules with `file:line` evidence, the target architecture, the features to build.
-- `new-ash-project` designs a new product with you through an interview and writes the
-  same analysis.
-- `ash-bootstrap` creates the project from a verified starter, fills its instructions
-  from the analysis, verifies it to a running release, and writes a handoff.
-- `next-slice`, installed into the project, implements one user-visible slice at a time:
-  Ash resources to Vue screens, verified by the gate and by screenshots, committed. A
-  request outside the analysis becomes a feature in its registry first.
-
-## The stack
-
-Elixir, Phoenix, Ash with AshPostgres, LiveView hosting LiveVue: every screen is a Vue
-component, shadcn-vue on Tailwind. Optional Ash extensions are selected only when the
-analysis names a behavior that needs them. The image is built and proved in CI and runs
-on Swarm (the default), Kubernetes, or natively. Full policy:
-[`STACK_POLICY.md`](skills/ash-bootstrap/references/STACK_POLICY.md).
-
-## Install
-
-[Quick start](#quick-start) covers every agent. In Claude Code the plugin system works too
-(skills then carry the `ash-skills:` prefix; do not combine it with `install.sh`'s links,
-which it then skips):
+It takes about five minutes, once. Then open a new session in an empty directory and say what you want:
 
 ```text
-/plugin marketplace add Egorrko/ash-skills
-/plugin install ash-skills@ash-skills
+/new-ash-project kitchen
+Orders for a small restaurant: waiters add them, the kitchen marks them ready.
+Decide everything else yourself.
 ```
 
-The interview uses a `grilling` skill, and edits of the project's `CLAUDE.md` a
-`writing-for-agents` skill, when the agent has them
-(`npx skills add mattpocock/skills`, or `/plugin install mattpocock-skills@claude-plugins-official`).
+Without the last line it asks you questions first, one at a time. Then:
 
-Toolchain: git, PostgreSQL (a container is fine:
-`docker run -d --name pg -p 5432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust postgres`), Docker
-for the image check. Elixir, Erlang and Node can be missing when [mise](https://mise.jdx.dev)
-is installed (`curl https://mise.run | sh`): `new-app` installs the starter's versions, Erlang
-precompiled, in about 7 seconds.
+1. `/ash-bootstrap` makes the project: it runs, it is tested, and it builds into a release.
+2. In a new session inside the project, `/next-slice` builds one feature: from the database to the screen,
+   checked, looked at in a browser, committed. Repeat.
 
-A new project takes about 10 seconds after the first one: compiled dependencies are cached
-in `~/.cache/ash-bootstrap` (the first project of a starter version compiles them, about
-four minutes).
+Have an app already? `/replatform-to-ash` reads its code, writes down what it does, and moves it feature by
+feature. Every command, the checks and the files: [the guide](docs/guide.md).
 
-## Run
+## What is in the box
 
-Both analysis skills write the directory `product/` one level above where they run, and
-the target goes beside it, so give them a workspace directory:
+- **A project that is ready on day one:** about half a minute from the command to an app that runs and passes its checks.
+- **Sign-in** by email and password, with one command, when the product needs it.
+- **Parts for the screens** (shadcn-vue, Tailwind), and a way to give each product a look of its own, so that
+  they do not all come out the same.
+- **Eyes for the agent:** it opens the pages as any user, takes screenshots and reads the errors of the browser.
+- **A release** in a Docker image, for Swarm, Kubernetes or a plain server.
 
-```bash
-mkdir ~/work/myapp && cd ~/work/myapp
-git clone <source-url> source && cd source    # start your agent here
-```
+Underneath: [Elixir](https://elixir-lang.org) and [Phoenix](https://phoenixframework.org) (a server made for
+many live connections), [Ash](https://ash-hq.org) (data, actions and rights in one declaration),
+[LiveVue](https://github.com/Valian/live_vue) and [`ash_live_vue`](https://github.com/Egorrko/ash_live_vue)
+(the Vue screens on top).
 
-```text
-/replatform-to-ash myapp
-/ash-bootstrap
-```
+## When not to take it
 
-For a new product, start the agent in the empty workspace and run
-`/new-ash-project myapp`.
+- **It must work offline.** A screen needs its server. A short break is survived, a day without a network is not.
+- **The server is far from people.** A click goes to the server and back. A change can be shown at once and
+  taken back on a refusal (`instant: true`), the rest feels the distance.
+- **You need a native mobile app,** or a public API is the product. Ash can serve one; this starter does not set it up.
+- **It is a site of articles.** A static generator is simpler.
+- **Your team will not read Elixir.** The checks replace reading every line, not understanding the system
+  when it breaks at night.
 
-The bootstrap stops after the handoff. Start a new session in the target, so its
-`CLAUDE.md` and skills load, and run `/next-slice` once per slice:
-
-```bash
-cd ~/work/myapp/myapp    # start your agent here
-```
-
-Every skill keeps its progress in `product/README.md`, so an interrupted session resumes
-where it stopped.
-
-## The analysis
-
-The analysis is a directory, not one file: parallel copies of the target edit it at
-once, and an agent reads only the part it needs. Before the bootstrap it is
-`<workspace>/product/`; `/ash-bootstrap` copies it into the target as `docs/product/`.
-
-- `README.md`: metadata, progress, feasibility, purpose and glossary, actors, deviations
-  in brief, the areas with their status. The entry point, about 250 lines.
-- `scenarios.md`, `domain.md` (model and rules), `access.md`, `background.md`,
-  `integrations.md`, `ui.md`, `migration.md` (replatform only), `architecture.md`
-  (dependencies, target architecture with deviations and runtime, bootstrap command).
-- `questions.md`: open questions, one `### Q-<slug>` heading each, with what it blocks,
-  its kind and status.
-- `features/<area>.yml`: the work registry, one file per area; each feature has an id,
-  its scenario, a status (planned, in-progress, done), acceptance and short notes.
-- `decisions/NNNN-<slug>.md`: the owner's and the agent's decisions, proposed or accepted.
-- `history/`: archive of finished material, not read by default.
-
-The template is `skills/ash-bootstrap/templates/product/`.
-
-## Layout
-
-- `skills/ash-bootstrap/starter/`: the verified project `bin/new-app` copies and renames
-  (0.2.5: SSR, daisyUI and Swoosh out, per-copy databases, `mise.toml`; see `STARTER.md`).
-- `skills/ash-bootstrap/references/`: the stack policy, the Ash feature catalog with the
-  installer grammar, known installer defects with the versions they were seen on, and a
-  runtime outside containers.
-- `skills/ash-bootstrap/templates/`: the pipeline's contracts (the `product/` analysis directory, the handoff,
-  the `next-slice` skill), the target's `CLAUDE.md`, hook and screenshot script, lint and
-  Credo configs, deploy files with the CI image workflow.
-
-The installer defects list is kept current by the bootstrap itself: at the end of a run it
-proposes the entries that reproduced, stopped reproducing, or are new.
+It is young: names and options still change. macOS is not supported yet.
 
 ## License
 

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Where the state lives (docs/idea.png of the README)</title>
+<style>
+@font-face{font-family:Plex;src:url(../skills/ash-bootstrap/starter/assets/fonts/ibm-plex-sans-latin.woff2);font-weight:100 700}
+body{margin:0;background:#ffffff}svg{display:block}
+text{font-family:Plex,sans-serif;fill:#14181f}
+.h2{font-size:38px;font-weight:650;letter-spacing:-.6px}.sub{font-size:20px;fill:#4d5663}
+.cap{font-size:16px;fill:#4d5663}.b{font-size:20px;font-weight:600}.s{font-size:16.5px;fill:#4d5663}
+.m{font-size:16.5px;fill:#4d5663}.n{font-size:20px;fill:#4d5663}.ok{font-size:16.5px;font-weight:600;fill:#1c6b45}
+.win{fill:#ffffff;stroke:#14181f;stroke-width:2}.srv{fill:#e9edf2;stroke:#14181f;stroke-width:2}.db{fill:#14181f}.db+text{fill:#ffffff}
+.hair{stroke:#cfd6de;stroke-width:1.5}.dot{fill:#b9c2cc}
+.copy{fill:#f9d2c4;stroke:#c23b1c;stroke-width:2}.glue{fill:#fbe9e0;stroke:#dd9a84;stroke-width:1.5}
+.one{fill:#ffffff;stroke:#1c6b45;stroke-width:2}.live{fill:#cfe8d5;stroke:#1c6b45;stroke-width:2}
+.w{fill:none;stroke:#c23b1c;stroke-width:2.5}.l{fill:none;stroke:#1c6b45;stroke-width:2.5}
+</style></head><body><svg width="1600" height="850" viewBox="0 80 1600 850" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="hw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c23b1c"/></marker><marker id="hl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1c6b45"/></marker></defs>
+<path d="M800 120V796" class="hair"/>
+
+<text x="60" y="150" class="h2" text-anchor="start">The usual app</text>
+<text x="60" y="184" class="sub" text-anchor="start">Every browser keeps its own copy, and code keeps the copies equal.</text>
+<rect x="60" y="222" width="660" height="216" rx="10" class="win" /><path d="M60 252h660" class="hair"/><circle cx="78" cy="237" r="4" class="dot"/><circle cx="93" cy="237" r="4" class="dot"/><circle cx="108" cy="237" r="4" class="dot"/><text x="140" y="242" class="cap" text-anchor="start">browser</text>
+<rect x="84" y="272" width="296" height="66" rx="10" class="copy" /><text x="102" y="300" class="b" text-anchor="start">a copy of the orders</text><text x="102" y="323" class="s" text-anchor="start">query cache, store</text>
+<rect x="400" y="272" width="296" height="66" rx="10" class="glue" /><text x="418" y="300" class="b" text-anchor="start">loading, error, stale</text><text x="418" y="323" class="s" text-anchor="start">for each request</text>
+<rect x="84" y="352" width="296" height="66" rx="10" class="glue" /><text x="102" y="380" class="b" text-anchor="start">when to refetch</text><text x="102" y="403" class="s" text-anchor="start">after each change</text>
+<rect x="400" y="352" width="296" height="66" rx="10" class="copy" /><text x="418" y="380" class="b" text-anchor="start">the type of an order</text><text x="418" y="403" class="s" text-anchor="start">written a second time</text>
+<path d="M150 438V536" class="w" marker-end="url(#hw)"/><text x="164" y="494" class="m" text-anchor="start">GET</text>
+<path d="M330 438V536" class="w" marker-end="url(#hw)"/><text x="344" y="494" class="m" text-anchor="start">POST</text>
+<path d="M540 536V442" class="w" marker-end="url(#hw)"/><text x="554" y="494" class="m" text-anchor="start">socket event</text>
+<rect x="60" y="540" width="660" height="152" rx="10" class="srv" /><text x="84" y="570" class="cap" text-anchor="start">server</text>
+<rect x="84" y="588" width="190" height="80" rx="10" class="glue" /><text x="102" y="620" class="b" text-anchor="start">API routes</text><text x="102" y="645" class="s" text-anchor="start">one per question</text>
+<rect x="292" y="588" width="190" height="80" rx="10" class="glue" /><text x="310" y="620" class="b" text-anchor="start">who may?</text><text x="310" y="645" class="s" text-anchor="start">in every route</text>
+<rect x="500" y="588" width="196" height="80" rx="10" class="glue" /><text x="518" y="620" class="b" text-anchor="start">who to tell?</text><text x="518" y="645" class="s" text-anchor="start">after every write</text>
+<path d="M390 692V738" class="w" marker-end="url(#hw)"/>
+<rect x="60" y="742" width="660" height="54" rx="10" class="db" /><text x="390" y="776" class="b" text-anchor="middle">database</text>
+<text x="880" y="150" class="h2" text-anchor="start">Here</text>
+<text x="880" y="184" class="sub" text-anchor="start">The screens live on the server. A browser shows one of them.</text>
+<rect x="880" y="222" width="316" height="216" rx="10" class="win" /><path d="M880 252h316" class="hair"/><circle cx="898" cy="237" r="4" class="dot"/><circle cx="913" cy="237" r="4" class="dot"/><circle cx="928" cy="237" r="4" class="dot"/><text x="960" y="242" class="cap" text-anchor="start">Mia, waiter</text><rect x="1224" y="222" width="316" height="216" rx="10" class="win" /><path d="M1224 252h316" class="hair"/><circle cx="1242" cy="237" r="4" class="dot"/><circle cx="1257" cy="237" r="4" class="dot"/><circle cx="1272" cy="237" r="4" class="dot"/><text x="1304" y="242" class="cap" text-anchor="start">Leo, cook</text>
+<text x="904" y="292" class="n" text-anchor="start">4</text><text x="942" y="292" class="b" text-anchor="start">Margherita</text><text x="1172" y="292" class="ok" text-anchor="end">ready</text><path d="M904 312h268" class="hair"/><text x="904" y="346" class="n" text-anchor="start">7</text><text x="942" y="346" class="b" text-anchor="start">Tomato soup</text><text x="1172" y="346" class="s" text-anchor="end">cooking</text><path d="M904 366h268" class="hair"/><text x="904" y="404" class="s" text-anchor="start">only draws</text><text x="1248" y="292" class="n" text-anchor="start">4</text><text x="1286" y="292" class="b" text-anchor="start">Margherita</text><text x="1516" y="292" class="ok" text-anchor="end">ready</text><path d="M1248 312h268" class="hair"/><text x="1248" y="346" class="n" text-anchor="start">7</text><text x="1286" y="346" class="b" text-anchor="start">Tomato soup</text><text x="1516" y="346" class="s" text-anchor="end">cooking</text><path d="M1248 366h268" class="hair"/><text x="1248" y="404" class="s" text-anchor="start">only draws</text>
+<path d="M1000 438V584" class="l" marker-end="url(#hl)"/><text x="986" y="494" class="m" text-anchor="end">click</text><path d="M1076 584V442" class="l" marker-end="url(#hl)"/><text x="1090" y="494" class="m" text-anchor="start">what changed</text>
+<path d="M1344 438V584" class="l" marker-end="url(#hl)"/><text x="1330" y="494" class="m" text-anchor="end">click</text><path d="M1420 584V442" class="l" marker-end="url(#hl)"/><text x="1434" y="494" class="m" text-anchor="start">what changed</text>
+<rect x="880" y="540" width="660" height="152" rx="10" class="srv" /><text x="904" y="570" class="cap" text-anchor="start">server</text>
+<rect x="904" y="588" width="180" height="80" rx="10" class="live" /><text x="922" y="620" class="b" text-anchor="start">Mia’s screen</text><text x="922" y="645" class="s" text-anchor="start">what Mia sees</text>
+<rect x="1120" y="588" width="180" height="80" rx="10" class="one" /><text x="1138" y="620" class="b" text-anchor="start">the order</text><text x="1138" y="645" class="s" text-anchor="start">data, actions, rights</text>
+<rect x="1336" y="588" width="180" height="80" rx="10" class="live" /><text x="1354" y="620" class="b" text-anchor="start">Leo’s screen</text><text x="1354" y="645" class="s" text-anchor="start">what Leo sees</text>
+<path d="M1120 628H1088" class="l" marker-end="url(#hl)"/><path d="M1300 628H1332" class="l" marker-end="url(#hl)"/>
+<path d="M1210 692V738" class="l" marker-end="url(#hl)"/>
+<rect x="880" y="742" width="660" height="54" rx="10" class="db" /><text x="1210" y="776" class="b" text-anchor="middle">database</text>
+<text x="60" y="862" class="sub" text-anchor="start">Red is code that you, or your agent, write and keep in agreement.</text><text x="880" y="862" class="sub" text-anchor="start">An order is added: the server redraws every screen that shows it.</text>
+</svg></body></html>
